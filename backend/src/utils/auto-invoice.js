@@ -63,3 +63,50 @@ export const invoicePeriods = async (project, issueDate) => {
     }
   }
 };
+
+/**
+ * A one-time project with an advance gets its advance request and invoice as soon as it is saved.
+ * Only done once: later changes to the advance or a deleted invoice don't make another.
+ */
+export const invoiceAdvance = async (project) => {
+  const advance = project.oneTime?.advanceAmount ?? 0;
+  const total = project.oneTime?.totalPrice ?? 0;
+  if (project.pricingType !== "one_time" || !(advance > 0) || !(total > 0)) return;
+  if (await Payment.exists({ project: project._id, type: "advance", status: { $ne: "cancelled" } })) return;
+
+  const [client, biz] = await Promise.all([Client.findById(project.client), loadSettings()]);
+  const issueDate = new Date();
+  const dueDate = new Date(issueDate.getTime() + (biz.invoiceDueDays ?? 7) * 86_400_000);
+  const payment = await Payment.create({
+    project: project._id, client: project.client, type: "advance", amount: advance, dueDate, createdBy: project.createdBy,
+  });
+  const percent = Math.round((advance / total) * 10_000) / 100;
+  await Document.create({
+    kind: "invoice",
+    number: await makeNumber("invoice", issueDate),
+    status: "sent",
+    part: "advance",
+    project: project._id,
+    client: project.client,
+    payment: payment._id,
+    issueDate,
+    dueDate,
+    billedTo: { name: project.businessName || client?.name, address: client?.address, phone: client?.phone, email: client?.email },
+    from: { name: biz.businessName, address: biz.address, phone: biz.phone, email: biz.email, website: biz.website },
+    items: [{
+      title: project.services?.length ? project.services.join(", ") : project.name,
+      description: `Advance payment (${percent}%)`,
+      qty: 1,
+      rate: advance,
+    }],
+    taxPercent: 0,
+    bank: {
+      show: !!(biz.bankAccountNumber || biz.bankUpi || biz.bankIfsc),
+      accountName: biz.bankAccountName || biz.businessName, accountNumber: biz.bankAccountNumber,
+      ifsc: biz.bankIfsc, branch: biz.bankBranch, upi: biz.bankUpi,
+    },
+    thankYou: biz.invoiceThankYou,
+    terms: biz.invoiceTerms,
+    createdBy: project.createdBy,
+  });
+};

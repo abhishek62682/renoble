@@ -91,12 +91,12 @@ export default function ProjectsPage() {
                       <TableCell>
                         {p.pricingType === "one_time" && (
                           <div className="flex gap-1.5" onClick={(e) => e.stopPropagation()}>
-                            {([["advance", "50% invoice"], ["remaining", "Balance invoice"]] as const).map(([part, label]) => {
+                            {([["advance", "Advance invoice"], ["remaining", "Balance invoice"]] as const).filter(([part]) => part !== "advance" || !!p.oneTime?.advanceAmount).map(([part, label]) => {
                               const made = p.invoiceParts?.[part]; // generated: purple, and it opens that invoice instead of making a second one
                               const f = p.finance;
-                              const half = (f?.agreed ?? 0) / 2;
-                              // green only once the money is in: 50% received for the advance, nothing remaining for the balance
-                              const paid = !!f && f.agreed > 0 && (part === "advance" ? f.received >= half : f.remaining <= 0);
+                              const advance = p.oneTime?.advanceAmount ?? 0;
+                              // green only once the money is in: the advance received, or nothing remaining for the balance
+                              const paid = !!f && f.agreed > 0 && (part === "advance" ? f.received >= advance : f.remaining <= 0);
                               return (
                                 <Button
                                   key={part} size="sm" variant="outline"

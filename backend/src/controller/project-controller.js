@@ -5,6 +5,7 @@ import Payment from "../model/payment-model.js";
 import Task from "../model/task-model.js";
 import User from "../model/user-model.js";
 import Document from "../model/document-model.js";
+import { invoiceAdvance } from "../utils/auto-invoice.js";
 import { editedSubscription, removeUnpaidPeriods, setStopped, syncSubscription } from "../utils/billing.js";
 import { buildFinance, isOwner, oid, ok, paginationMeta, parsePaging, publicProject } from "../utils/agency.js";
 
@@ -57,6 +58,7 @@ export const createProject = async (req, res) => {
   if (body.pricingType === "subscription") body.subscription = await editedSubscription({}, body.subscription);
   const project = await Project.create({ ...body, createdBy: req.user._id });
   await syncSubscription(project); // asks for the first period straight away
+  await invoiceAdvance(project);
   // a lead becomes a client once a project exists
   if (client.type === "lead") await Client.updateOne({ _id: client._id }, { type: "client" });
   ok(res, project, "Project created.", 201);
@@ -74,6 +76,7 @@ export const updateProject = async (req, res) => {
   project.set(body);
   await project.save();
   await syncSubscription(project);
+  await invoiceAdvance(project);
   ok(res, project, "Project updated.");
 };
 

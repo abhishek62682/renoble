@@ -15,7 +15,7 @@ import {
 import { Field, errMsg } from "@/components/agency/common";
 import { PreviewPanel } from "@/components/documents/PreviewPanel";
 import { printDocument } from "@/components/documents/DocumentSheet";
-import { calcTotals, formatINR, type BankDetails, idOf, KIND_LABEL, KIND_PATH, DOCUMENT_SERVICE_OPTIONS, PRICING_LABEL, subscriptionLines, toInputDate, type PricingType, type DocKind, type LineItem, type Party } from "@/types/agency";
+import { calcTotals, formatINR, type BankDetails, idOf, KIND_LABEL, KIND_PATH, DOCUMENT_SERVICE_OPTIONS, PRICING_LABEL, advanceLabel, subscriptionLines, toInputDate, type PricingType, type DocKind, type LineItem, type Party } from "@/types/agency";
 import type { ApiAxiosError } from "@/types/error";
 
 type Kind = "quotation" | "invoice";
@@ -134,11 +134,12 @@ export default function DocumentEditorPage() {
     const label = pay ? { advance: "Advance payment", partial: "Part payment", final: "Final payment", subscription: "Subscription payment", extra: "Services" }[pay.type] : "";
     if (p.pricingType === "one_time") {
       const total = p.oneTime?.totalPrice ?? 0;
+      const advanceAmount = p.oneTime?.advanceAmount ?? 0;
       if (!pay && (part === "advance" || part === "remaining")) {
         if (part === "advance") {
-          setItems([{ title: lineTitle, description: `Advance payment (50% of ${formatINR(total)} project)`, qty: 1, rate: Math.round(total / 2) }]);
+          setItems([{ title: lineTitle, description: advanceLabel(advanceAmount, total), qty: 1, rate: advanceAmount }]);
         } else {
-          const paid = received > 0 ? received : Math.round(total / 2); // what is already paid, or the 50% advance
+          const paid = received > 0 ? received : advanceAmount; // what is already paid, or the agreed advance
           setItems([{ title: lineTitle, description: "Full project price", qty: 1, rate: total }]);
           setAdvance(paid); // shown as "Advance Received", so Amount due is the balance
         }

@@ -156,6 +156,10 @@ export function calcTotals(d: Pick<DocumentRecord, "items" | "taxPercent" | "adv
   return { subtotal, tax, total, advance, due: Math.max(total - advance, 0) };
 }
 
+/** "Advance payment (20%)": the advance as a share of the agreed price. */
+export const advanceLabel = (advance: number, total: number) =>
+  total > 0 ? `Advance payment (${Math.round((advance / total) * 10_000) / 100}%)` : "Advance payment";
+
 export const formatINR = (n: number | null | undefined) =>
   "₹" + (n ?? 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
