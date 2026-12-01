@@ -4,6 +4,7 @@ import { config } from "./config/config.js";
 import globalErrorHandler from "./middlewares/globalErrorHandler.js";
 import authRouter from "./router/auth-router.js";
 import agencyRouter from "./router/agency-router.js";
+import { getCountry } from "./controller/geo-controller.js";
 
 const app = express();
 
@@ -17,6 +18,7 @@ app.get("/", (req, res) => res.json({ message: true }));
 app.use("/api/auth", authRouter);
 app.use("/api/profile", authRouter); // /profile + /profile/change-password (see auth-router)
 app.use("/api/agency", agencyRouter);
+app.get("/api/geo", getCountry); // public
 
 app.use(globalErrorHandler);
 
