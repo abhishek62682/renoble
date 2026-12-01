@@ -15,7 +15,7 @@ import {
 import { Field, errMsg } from "@/components/agency/common";
 import { PreviewPanel } from "@/components/documents/PreviewPanel";
 import { printDocument } from "@/components/documents/DocumentSheet";
-import { calcTotals, formatINR, type BankDetails, idOf, KIND_LABEL, KIND_PATH, DOCUMENT_SERVICE_OPTIONS, toInputDate, type DocKind, type LineItem, type Party } from "@/types/agency";
+import { calcTotals, formatINR, type BankDetails, idOf, KIND_LABEL, KIND_PATH, DOCUMENT_SERVICE_OPTIONS, PRICING_LABEL, subscriptionLines, toInputDate, type PricingType, type DocKind, type LineItem, type Party } from "@/types/agency";
 import type { ApiAxiosError } from "@/types/error";
 
 type Kind = "quotation" | "invoice";
@@ -54,6 +54,7 @@ export default function DocumentEditorPage() {
   const [advance, setAdvance] = useState(0);
   const [thankYou, setThankYou] = useState(DEFAULTS[kind].thankYou);
   const [terms, setTerms] = useState(DEFAULTS[kind].terms);
+  const [pricing, setPricing] = useState<PricingType>("one_time"); // quotations: one-time or subscription
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loadedFor, setLoadedFor] = useState("");
   const [showBank, setShowBank] = useState(false);
@@ -72,6 +73,12 @@ export default function DocumentEditorPage() {
   }, [clients.data]);
   const projects = useQuery({ queryKey: ["projects", "options"], queryFn: () => listProjects({ limit: 100 }), enabled: !editing });
   const project = useQuery({ queryKey: ["project", projectId], queryFn: () => getProject(projectId), enabled: !!projectId && !editing });
+
+  // a paid invoice is read-only: the only change allowed is undoing its payment
+  const paidInvoice = editing && kind === "invoice" && existing.data?.status === "paid";
+  useEffect(() => {
+    if (paidInvoice && !sp.get("print")) { toast.error("A paid invoice can't be edited"); navigate(KIND_PATH.invoice, { replace: true }); }
+  }, [paidInvoice, sp, navigate]);
 
   // "Download PDF" from the list opens this page with ?print=1 and goes straight to the print dialog
   useEffect(() => {
@@ -101,6 +108,7 @@ export default function DocumentEditorPage() {
     const b = settings.data, p = project.data?.project;
     if (editing || kind !== "quotation" || !b || !p || termsFor.current === projectId) return;
     termsFor.current = projectId;
+    setPricing(p.pricingType);
     setTerms(p.pricingType === "subscription" ? (b.quotationSubscriptionTerms || b.quotationTerms) : b.quotationTerms);
   }, [settings.data, project.data, editing, kind, projectId]);
 
@@ -110,6 +118,7 @@ export default function DocumentEditorPage() {
     if (!d) return;
     setProjectId(d.project ? idOf(d.project) : ""); setIssueDate(toInputDate(d.issueDate)); setDueDate(toInputDate(d.dueDate));
     setBilledTo(d.billedTo); setFrom(d.from); setItems(d.items.map((i) => ({ ...i }))); setTaxPercent(d.taxPercent); setShowQr(!!d.showQr);
+    setPricing(d.pricingType ?? (typeof d.project === "object" ? d.project?.pricingType : undefined) ?? "one_time");
     setAdvance(d.advanceReceived); setThankYou(d.thankYou); setTerms(d.terms);
   }, [existing.data]);
 
@@ -122,7 +131,7 @@ export default function DocumentEditorPage() {
     const received = payments.filter((x) => x.status === "received").reduce((s, x) => s + x.amount, 0);
     const pay = payments.find((x) => x._id === paymentId);
     const lineTitle = p.services?.length ? p.services.join(", ") : p.name; // the services, not the client/business name
-    const label = pay ? { advance: "Advance payment", partial: "Part payment", final: "Final payment", subscription: "Subscription payment" }[pay.type] : "";
+    const label = pay ? { advance: "Advance payment", partial: "Part payment", final: "Final payment", subscription: "Subscription payment", extra: "Services" }[pay.type] : "";
     if (p.pricingType === "one_time") {
       const total = p.oneTime?.totalPrice ?? 0;
       if (!pay && (part === "advance" || part === "remaining")) {
@@ -143,8 +152,13 @@ export default function DocumentEditorPage() {
         setItems([{ title: lineTitle, description: pay ? label : p.description.slice(0, 120), qty: 1, rate: p.oneTime?.totalPrice ?? 0 }]);
         if (kind === "invoice") setAdvance(received);
       }
+    } else if (kind === "invoice") {
+      // everything not billed yet: the approved quotation's services and the periods that are due
+      const lines = subscriptionLines(project.data);
+      setItems(lines.length ? lines : [blankItem()]);
+      setAdvance(0);
     } else {
-      setItems([{ title: lineTitle, description: `Subscription · ${p.subscription?.frequency}`, qty: 1, rate: pay ? pay.amount : (p.subscription?.amount ?? 0) }]);
+      setItems([{ title: lineTitle, description: "", qty: 1, rate: 0 }]);
     }
     setLoadedFor(projectId + (paymentId ?? "") + (part ?? ""));
   }, [project.data, editing, kind, loadedFor, projectId, paymentId, part]);
@@ -166,7 +180,13 @@ export default function DocumentEditorPage() {
   const bankOut = kind === "invoice" && showBank ? bank : undefined;
   const doc = useMemo(() => ({ kind: kind as DocKind, number, issueDate, dueDate: dueDate || null, billedTo, from, items, taxPercent, advanceReceived: advance, thankYou, terms, bank: bankOut, showQr }), [kind, number, issueDate, dueDate, billedTo, from, items, taxPercent, advance, thankYou, terms, bankOut, showQr]);
   const totals = calcTotals(doc);
-  const payload = (): DocumentInput => ({ issueDate, dueDate: dueDate || null, billedTo, from, items, taxPercent, advanceReceived: advance, thankYou, terms, ...(kind === "invoice" ? { bank: { show: showBank }, showQr } : {}) });
+  const payload = (): DocumentInput => ({ issueDate, dueDate: dueDate || null, billedTo, from, items, taxPercent, advanceReceived: advance, thankYou, terms, ...(kind === "invoice" ? { bank: { show: showBank }, showQr } : { pricingType: pricing }) });
+  // each type has its own default terms in Settings
+  const choosePricing = (v: PricingType) => {
+    setPricing(v);
+    const b = settings.data;
+    if (b) setTerms(v === "subscription" ? (b.quotationSubscriptionTerms || b.quotationTerms) : b.quotationTerms);
+  };
   const createExtra = (): { part?: "advance" | "remaining" } => (kind === "invoice" && (part === "advance" || part === "remaining") ? { part } : {});
 
   const save = useMutation({
@@ -175,7 +195,7 @@ export default function DocumentEditorPage() {
       for (const k of ["documents", "document", "project", "next-number"]) qc.invalidateQueries({ queryKey: [k] });
       toast.success(`${KIND_LABEL[kind]} ${d.number} saved`);
       // back to where you came from: the projects list (50% / balance buttons), otherwise the invoices / quotations list
-      navigate(part ? "/dashboard/projects" : KIND_PATH[kind], { replace: true });
+      navigate(part ? "/dashboard/projects" : subscriptionProject && projectId ? `/dashboard/projects/${projectId}` : KIND_PATH[kind], { replace: true });
     },
     onError: (e: ApiAxiosError) => {
       const fe = e.response?.data?.fieldErrors;
@@ -195,6 +215,7 @@ export default function DocumentEditorPage() {
     onError: (e) => toast.error(errMsg(e)),
   });
 
+  const subscriptionProject = kind === "invoice" && (editing ? typeof existing.data?.project === "object" && existing.data.project?.pricingType === "subscription" : project.data?.project.pricingType === "subscription");
   const validate = (which: number) => {
     const er: Record<string, string> = {};
     if (which === 0) {
@@ -275,6 +296,15 @@ export default function DocumentEditorPage() {
                 </Field>
               )}
 
+              {kind === "quotation" && (
+                <Field label="Quotation type" hint={projectId ? "Taken from the project." : "Choosing a type fills in its default terms."}>
+                  <Select value={pricing} onValueChange={(v) => choosePricing(v as PricingType)} disabled={!!projectId}>
+                    <SelectTrigger className={`${inp} w-full`}><SelectValue /></SelectTrigger>
+                    <SelectContent>{Object.entries(PRICING_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
+                  </Select>
+                </Field>
+              )}
+
               <div className="grid grid-cols-2 gap-4">
                 <Field label="Issue date"><Input type="date" className={inp} value={issueDate} onChange={(e) => setIssueDate(e.target.value)} /></Field>
                 <Field label={kind === "quotation" ? "Valid until" : "Due date"}><Input type="date" className={inp} value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></Field>
@@ -319,9 +349,9 @@ export default function DocumentEditorPage() {
               <datalist id="service-options">{DOCUMENT_SERVICE_OPTIONS.map((o) => <option key={o} value={o} />)}</datalist>
               <Button type="button" variant="outline" className="h-11 w-full rounded-lg border-dashed" onClick={() => setItems((a) => [...a, blankItem()])}><Plus className="h-4 w-4" /> Add another service</Button>
 
-              <div className={kind === "invoice" ? "grid grid-cols-2 gap-4" : ""}>
+              <div className={kind === "invoice" && !subscriptionProject ? "grid grid-cols-2 gap-4" : ""}>
                 <Field label="Tax (%)"><Input type="number" min={0} max={100} className={inp} value={taxPercent || ""} placeholder="0" onChange={(e) => setTaxPercent(Number(e.target.value))} /></Field>
-                {kind === "invoice" && (
+                {kind === "invoice" && !subscriptionProject && (
                   <Field label="Advance received (₹)" hint="Filled in from confirmed payments."><Input type="number" min={0} className={inp} value={advance || ""} placeholder="0" onChange={(e) => setAdvance(Number(e.target.value))} /></Field>
                 )}
               </div>
@@ -362,7 +392,7 @@ export default function DocumentEditorPage() {
                       </SelectContent>
                     </Select>
                   </Field>
-                  {kind === "quotation" && (
+                  {kind === "quotation" && pricing !== "subscription" && (
                     <Button type="button" variant="outline" className="mt-6 h-12 rounded-lg" disabled={convert.isPending} onClick={() => convert.mutate()}><ArrowRightLeft className="h-4 w-4" /> Convert to invoice</Button>
                   )}
                 </div>

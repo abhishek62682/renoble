@@ -24,6 +24,8 @@ const documentSchema = new Schema(
     client: { type: Schema.Types.ObjectId, ref: "Client", required: true },
     payment: { type: Schema.Types.ObjectId, ref: "Payment", default: null },
     part: { type: String, enum: ["advance", "remaining", null], default: null }, // invoice made from the projects list: 50% advance or balance
+    pricingType: { type: String, enum: ["one_time", "subscription", null], default: null }, // quotations: what is being offered
+    covers: { type: [{ type: Schema.Types.ObjectId, ref: "Payment" }], default: [] }, // receipts: every payment it acknowledges
     sourceQuotation: { type: Schema.Types.ObjectId, ref: "Document", default: null },
 
     issueDate: { type: Date, required: true },

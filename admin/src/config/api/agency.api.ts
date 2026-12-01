@@ -1,7 +1,7 @@
 import httpClient from "@/config/http/httpClient";
 import type {
   BusinessSettings, Client, ClientType, DeviceSession, DocKind, DocumentRecord, LineItem, Pagination, Party, Payment, PaymentMethod,
-  PaymentType, Project, ProjectStatus, Task, TeamMember,
+  PricingType, PaymentType, Project, ProjectStatus, Task, TeamMember,
 } from "@/types/agency";
 
 type Res<T> = { success: boolean; message: string; data: T; pagination?: Pagination };
@@ -49,14 +49,16 @@ export const createPayment = async (b: { project: string; amount: number; type: 
   (await send<Payment>("post", "/payments", b)).data;
 export const confirmPayment = async (id: string, b: { method: PaymentMethod; reference: string; receivedDate: string | null; amount?: number }) =>
   (await send<Payment>("post", `/payments/${id}/confirm`, b)).data;
-export const receiptForInvoice = async (id: string, b?: { method: PaymentMethod; reference: string; receivedDate: string | null }) =>
+export const receiptForInvoice = async (id: string, b?: { method: PaymentMethod; reference: string; receivedDate: string | null; amount?: number }) =>
   (await send<DocumentRecord>("post", `/documents/${id}/receipt`, b ?? {})).data;
+export const revertPayment = async (id: string) => (await send<DocumentRecord>("post", `/documents/${id}/revert-payment`)).data;
 export const removePayment = (id: string) => send("delete", `/payments/${id}`);
 
 // ── documents ──────────────────────────────────────────────────────────────
 export interface DocumentInput {
   issueDate: string; dueDate: string | null; billedTo: Party; from: Party; items: LineItem[];
   taxPercent: number; advanceReceived: number; thankYou: string; terms: string; bank?: { show: boolean }; showQr?: boolean; part?: "advance" | "remaining" | null;
+  pricingType?: PricingType;
 }
 export const listDocuments = (p: { kind?: DocKind; project?: string; page?: number; limit?: number }) => get<DocumentRecord[]>("/documents", p);
 export const getNextNumber = async (kind: "quotation" | "invoice", date: string) =>

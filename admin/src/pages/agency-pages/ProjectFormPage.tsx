@@ -99,7 +99,6 @@ export default function ProjectFormPage() {
       if (Number(form.advanceAmount) > Number(form.totalPrice)) er["oneTime.advanceAmount"] = "Advance can't exceed the total";
     } else {
       if (!(Number(form.subAmount) > 0)) er["subscription.amount"] = "Enter the recurring amount";
-      if (!form.subStart) er["subscription.startDate"] = "Billing start date is required";
     }
     setErrors(er);
     if (Object.keys(er).length === 0) save.mutate();
@@ -108,7 +107,8 @@ export default function ProjectFormPage() {
   const remaining = Math.max((Number(form.totalPrice) || 0) - (Number(form.advanceAmount) || 0), 0);
 
   // the schedule is fixed once money has come in
-  const scheduleLocked = editing && !!existing.data?.payments.some((x) => x.type === "subscription" && x.status === "received");
+  const scheduleLocked = editing && !!existing.data?.payments.some((x) => x.type === "subscription" && x.status === "received")
+    && !!existing.data?.project.subscription?.startDate;
 
   // when editing, show the form only once the saved values and the client list are ready, so the dropdowns open with their values filled
   if (editing && (!loaded || !clients.data)) return <Skeleton className="h-96 w-full" />;
@@ -197,8 +197,8 @@ export default function ProjectFormPage() {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Billing start date" required error={errors["subscription.startDate"]}
-                hint={scheduleLocked ? "Start date and frequency are fixed after the first payment." : "The first period is paid in advance, due on this day."}>
+              <Field label="Billing start date (optional)" error={errors["subscription.startDate"]}
+                hint={scheduleLocked ? "Start date and frequency are fixed after the first payment." : "The first period is due on this day. Leave empty to add it later: no payments are created until then."}>
                 <Input type="date" value={form.subStart} onChange={(e) => set("subStart", e.target.value)} disabled={scheduleLocked} />
               </Field>
               {!editing && Number(form.subAmount) > 0 && form.subStart && (

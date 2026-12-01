@@ -84,8 +84,6 @@ const pricingCheck = (b, ctx) => {
       ctx.addIssue({ code: "custom", path: ["subscription", "amount"], message: "Recurring amount is required" });
     if (!b.subscription?.frequency)
       ctx.addIssue({ code: "custom", path: ["subscription", "frequency"], message: "Billing frequency is required" });
-    if (!b.subscription?.startDate)
-      ctx.addIssue({ code: "custom", path: ["subscription", "startDate"], message: "Billing start date is required" });
   }
 };
 export const projectBody = projectBase.superRefine(pricingCheck);
@@ -147,6 +145,7 @@ export const docBody = z.object({
   taxPercent: z.coerce.number().min(0).max(100).default(0),
   advanceReceived: z.coerce.number().min(0).default(0),
   part: z.enum(["advance", "remaining"]).nullable().optional(),
+  pricingType: z.enum(["one_time", "subscription"]).optional(), // quotations only
   bank: z.object({ show: z.boolean().default(false) }).optional(), // only visibility; the details come from the server
   showQr: z.boolean().optional(), // invoices only
   thankYou: str(300),
@@ -171,6 +170,7 @@ export const invoiceReceiptSchema = z.object({
     method: z.enum(["upi", "bank_transfer", "cash", "cheque", "card", "other"]).optional(),
     reference: str(80),
     receivedDate: date.optional(),
+    amount: z.coerce.number().min(1, "Amount must be greater than 0").optional(), // subscription invoices: part payment
   }),
   params: id,
 });

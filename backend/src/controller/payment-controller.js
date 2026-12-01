@@ -101,6 +101,7 @@ export const confirmPayment = async (req, res) => {
 export const cancelPayment = async (req, res) => {
   const filter = { _id: oid(req.params.id), status: "pending" };
   const existing = await Payment.findOne(filter);
+  if (existing?.invoice) throw createHttpError(409, "This payment is on an invoice. Delete or edit the invoice instead.");
   const payment = existing?.periodStart
     ? await Payment.findOneAndUpdate(filter, { status: "cancelled" }, { new: true })
     : await Payment.findOneAndDelete(filter);

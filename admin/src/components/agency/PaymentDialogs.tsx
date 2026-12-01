@@ -11,7 +11,7 @@ import { confirmPayment, createPayment, receiptForInvoice } from "@/config/api/a
 import { Field, errMsg } from "@/components/agency/common";
 import {
   formatINR, METHOD_LABEL, nameOf, PAYMENT_TYPE_LABEL, periodLabel, toInputDate,
-  calcTotals, type DocumentRecord, type Payment, type PaymentMethod, type PaymentType, type Project,
+  type DocumentRecord, type Payment, type PaymentMethod, type PaymentType, type Project,
 } from "@/types/agency";
 
 export const useRefreshMoney = () => {
@@ -81,18 +81,21 @@ export function RequestPaymentDialog({ open, onOpenChange, project }: { open: bo
 }
 
 /** From the invoices list: confirm the invoice's money has arrived, and get its receipt in one step. */
-export function InvoiceReceiptDialog({ invoice, onOpenChange, onDone }: { invoice: DocumentRecord | null; onOpenChange: (o: boolean) => void; onDone: (receipt: DocumentRecord) => void }) {
+export function InvoiceReceiptDialog({ invoice, pending, onOpenChange, onDone }: { invoice: DocumentRecord | null; pending?: number; onOpenChange: (o: boolean) => void; onDone: (receipt: DocumentRecord) => void }) {
+  // subscription invoices can be paid in parts
+  const subscription = typeof invoice?.project === "object" ? invoice.project?.pricingType === "subscription" : pending !== undefined;
+  const [amount, setAmount] = useState("");
   const refresh = useRefreshMoney();
   const [method, setMethod] = useState<PaymentMethod | "">("");
   const [reference, setReference] = useState("");
   const [date, setDate] = useState("");
 
   useEffect(() => {
-    if (invoice) { setMethod(""); setReference(""); setDate(toInputDate(new Date().toISOString())); }
-  }, [invoice]);
+    if (invoice) { setMethod(""); setReference(""); setAmount(pending ? String(pending) : ""); setDate(toInputDate(new Date().toISOString())); }
+  }, [invoice, pending]);
 
   const save = useMutation({
-    mutationFn: () => receiptForInvoice(invoice!._id, { method: method as PaymentMethod, reference, receivedDate: date || null }),
+    mutationFn: () => receiptForInvoice(invoice!._id, { method: method as PaymentMethod, reference, receivedDate: date || null, ...(subscription && Number(amount) > 0 && { amount: Number(amount) }) }),
     onSuccess: (receipt) => { refresh(); toast.success(`Receipt ${receipt.number} ready`); onOpenChange(false); onDone(receipt); },
     onError: (e) => toast.error(errMsg(e)),
   });
@@ -101,14 +104,15 @@ export function InvoiceReceiptDialog({ invoice, onOpenChange, onDone }: { invoic
     <Dialog open={!!invoice} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Generate receipt</DialogTitle>
-          <DialogDescription>{invoice && <>{invoice.number} · {invoice.status === "partially_paid" ? "remaining balance" : formatINR(calcTotals(invoice).due)}</>}</DialogDescription>
+          <DialogTitle>{subscription ? "Payment received" : "Generate receipt"}</DialogTitle>
+          <DialogDescription>{subscription ? "A receipt is created for the amount you enter." : "A receipt is created for this payment."}</DialogDescription>
         </DialogHeader>
-        <div className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-          This records the payment as received and marks the invoice paid. Only continue if the money has actually arrived.
-        </div>
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (!method) return toast.error("Select how it was paid"); save.mutate(); }}>
+          {subscription && (
+            <Field label="Amount received (₹)">
+              <Input type="number" min={1} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Full pending amount" />
+            </Field>
+          )}
           <Field label="Received via" required>
             <Select value={method} onValueChange={(v) => setMethod(v as PaymentMethod)}>
               <SelectTrigger className="w-full"><SelectValue placeholder="Select method" /></SelectTrigger>
@@ -121,7 +125,7 @@ export function InvoiceReceiptDialog({ invoice, onOpenChange, onDone }: { invoic
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={save.isPending}>{save.isPending && <LoaderCircle className="h-4 w-4 animate-spin" />} Money received, generate receipt</Button>
+            <Button type="submit" disabled={save.isPending}>{save.isPending && <LoaderCircle className="h-4 w-4 animate-spin" />} Confirm payment</Button>
           </DialogFooter>
         </form>
       </DialogContent>

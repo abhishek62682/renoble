@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/LogoMark";
-import { calcTotals, formatDate, KIND_LABEL, METHOD_LABEL, type BankDetails, type DocKind, type DocumentRecord, type PaymentMethod } from "@/types/agency";
+import { calcTotals, formatDate, KIND_LABEL, type BankDetails, type DocKind, type DocumentRecord } from "@/types/agency";
 import upiQr from "@/assets/upi-qr.png";
 
 
@@ -8,7 +8,7 @@ import upiQr from "@/assets/upi-qr.png";
 export const SHEET_W = 595;
 export const SHEET_H = 842;
 
-type Sheet = Pick<DocumentRecord, "items" | "taxPercent" | "advanceReceived" | "billedTo" | "from" | "thankYou" | "terms" | "issueDate" | "dueDate" | "paymentInfo" | "showQr"> & {
+type Sheet = Pick<DocumentRecord, "items" | "taxPercent" | "advanceReceived" | "billedTo" | "from" | "thankYou" | "terms" | "issueDate" | "dueDate" | "paymentInfo" | "showQr" | "settlement"> & {
   kind: DocKind;
   number: string;
   bank?: BankDetails; // invoices only
@@ -32,7 +32,11 @@ const ACCENT = "#7241fa"; // highlighted total line
 const COLS = "312px 24px 80px 99px"; // Service | Qty | Rate | Total  (x = 40 / 352 / 376 / 456 → 555)
 
 export function DocumentSheet({ doc }: { doc: Sheet }) {
-  const t = calcTotals(doc);
+  // a receipt against an invoice lists what the invoice was for, then what is paid and what is still pending
+  const s = doc.kind === "receipt" ? doc.settlement : null;
+  const items = s ? s.items : doc.items;
+  const taxPercent = s ? s.taxPercent : doc.taxPercent;
+  const t = calcTotals({ ...doc, items, taxPercent });
   const isInvoice = doc.kind === "invoice";
   const isReceipt = doc.kind === "receipt";
   const b = doc.bank;
@@ -68,7 +72,7 @@ export function DocumentSheet({ doc }: { doc: Sheet }) {
   );
 
   const accentLabel = isReceipt ? "Amount received" : isInvoice ? "Amount due" : "Grand total";
-  const accentValue = isInvoice ? t.due : t.total;
+  const accentValue = s ? s.received : isInvoice ? t.due : t.total;
 
   // the page has a fixed size: tell the editor when the items run into the text at the bottom
   const totalsRef = useRef<HTMLDivElement>(null);
@@ -93,6 +97,14 @@ export function DocumentSheet({ doc }: { doc: Sheet }) {
         <div className="doc-warning" role="alert" style={{ position: "absolute", left: 0, right: 0, top: 0, zIndex: 1, background: "#fef3c7", color: "#92400e", textAlign: "center", padding: "3px 8px", fontWeight: 500 }}>
           Too long for one page. Shorten the items or notes.
         </div>
+      )}
+
+      {/* every receipt acknowledges money received: a PAID watermark behind the content (first, so all text sits on top) */}
+      {isReceipt && (
+        <div aria-hidden style={{
+          position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%) rotate(-30deg)", pointerEvents: "none", userSelect: "none",
+          fontSize: 150, fontWeight: 700, lineHeight: 1, letterSpacing: "0.06em", color: ACCENT, opacity: 0.08, whiteSpace: "nowrap",
+        }}>PAID</div>
       )}
 
       {/* title + number + logo */}
@@ -146,7 +158,7 @@ export function DocumentSheet({ doc }: { doc: Sheet }) {
           <span style={{ textAlign: "right" }}>Rate</span>
           <span style={{ textAlign: "right" }}>Total</span>
         </div>
-        {doc.items.map((it, i) => (
+        {items.map((it, i) => (
           <div key={i} style={{ display: "grid", gridTemplateColumns: COLS, paddingTop: i === 0 ? 9.5 : 6, color: C.gray, lineHeight: "18px" }}>
             <div style={{ paddingRight: 12 }}>
               <div style={{ fontWeight: 500, color: C.dark }}>{it.title || "Untitled item"}</div>
@@ -169,7 +181,9 @@ export function DocumentSheet({ doc }: { doc: Sheet }) {
       <div ref={totalsRef} style={{ width: 515, borderTop: `1px solid ${C.rule}` }}>
         <div style={{ marginLeft: 312, width: 203 }}>
           {row("Subtotal", money(t.subtotal))}
-          {row(`Tax (${doc.taxPercent || 0}%)`, money(t.tax), { last: !isInvoice || t.advance <= 0 })}
+          {row(`Tax (${taxPercent || 0}%)`, money(t.tax), { last: !s && (!isInvoice || t.advance <= 0) })}
+          {s && row("Invoice total", money(s.total), { valueColor: C.dark, last: s.paidBefore <= 0 })}
+          {s && s.paidBefore > 0 && row("Paid earlier", money(s.paidBefore), { last: true })}
           {isInvoice && t.advance > 0 && row("Advance Received", money(t.advance), { valueColor: C.dark, last: true })}
           <div
             style={{
@@ -180,13 +194,8 @@ export function DocumentSheet({ doc }: { doc: Sheet }) {
             <span>{accentLabel}</span>
             <span>{money(accentValue)}</span>
           </div>
+          {s && s.balance > 0 && row("Balance pending", money(s.balance), { valueColor: C.dark, last: true })}
         </div>
-        {isReceipt && doc.paymentInfo?.method && (
-          <div style={{ marginTop: 14, textAlign: "right", color: C.gray }}>
-            Paid via {METHOD_LABEL[doc.paymentInfo.method as PaymentMethod] ?? doc.paymentInfo.method}
-            {doc.paymentInfo.reference ? ` · Ref: ${doc.paymentInfo.reference}` : ""}
-          </div>
-        )}
       </div>
       </div>
 

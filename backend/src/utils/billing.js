@@ -7,12 +7,13 @@ import createHttpError from "http-errors";
 import Payment from "../model/payment-model.js";
 import Project from "../model/project-model.js";
 import Document from "../model/document-model.js";
+import { invoicePeriods } from "./auto-invoice.js";
 
 const DAY = 86_400_000;
 const LEAD_DAYS = 7; // a period's request appears this many days before it is due
 const MAX_PERIODS = 240;
 const NOT_STARTED = ["awaiting_approval", "awaiting_payment"];
-const CLOSED = ["completed", "cancelled"];
+const CLOSED = ["cancelled"]; // a completed project keeps billing: the subscription usually begins once the work is done
 
 const dayOf = (d) => {
   const x = new Date(d);
@@ -54,6 +55,12 @@ export const syncSubscription = async (project) => {
   }
 
   const records = await Payment.find({ project: project._id, type: "subscription" });
+  // money taken before the start date was known is the first period's
+  for (const p of records.filter((r) => r.upfront && !r.periodStart)) {
+    const { start, end } = periodAt(sub.anchorDate, sub.frequency, 0);
+    p.set({ periodStart: start, periodEnd: end });
+    await p.save();
+  }
   const charged = new Set(records.filter((p) => p.isPeriodCharge).map((p) => p.periodStart.getTime()));
   const notStarted = NOT_STARTED.includes(project.status) && !records.some((p) => p.status === "received");
   const active = !sub.stoppedAt && !CLOSED.includes(project.status);
@@ -82,7 +89,7 @@ export const syncSubscription = async (project) => {
     } else {
       try {
         records.push(await Payment.create({
-          project: project._id, client: project.client, amount: sub.amount, type: "subscription",
+          project: project._id, client: project.client, amount: sub.amount, billedAmount: sub.amount, type: "subscription",
           periodStart: start, periodEnd: end, isPeriodCharge: true, dueDate: start, createdBy: project.createdBy,
         }));
       } catch (e) {
@@ -95,6 +102,7 @@ export const syncSubscription = async (project) => {
   const unpaid = records.filter((p) => p.status === "pending" && p.dueDate).map((p) => p.dueDate).sort((a, b) => a - b);
   sub.nextPaymentDate = unpaid[0] ?? upcoming;
   if (project.isModified()) await project.save();
+  if (active) await invoicePeriods(project, today());
 };
 
 export const syncAllSubscriptions = async () => {
@@ -109,12 +117,27 @@ const unbilled = async (filter) => {
   const rows = await Payment.find({ ...filter, status: "pending" });
   const invoiced = await Document.find({ kind: "invoice", payment: { $in: rows.map((p) => p._id) } }).distinct("payment");
   const taken = new Set(invoiced.map(String));
-  return rows.filter((p) => !taken.has(String(p._id)));
+  return rows.filter((p) => !p.invoice && !taken.has(String(p._id)));
+};
+
+/** Removes the periods of the old schedule, which is only possible before any money has been received. */
+const clearSchedule = async (project) => {
+  if (await Payment.exists({ project: project._id, type: "subscription", status: "received" }))
+    throw createHttpError(409, "Billing start date and frequency can't be changed after a payment has been received.");
+  await removeUnpaidPeriods(project._id);
 };
 
 /** The subscription fields to save after the owner edits a project. */
 export const editedSubscription = async (project, input) => {
   const old = project.pricingType === "subscription" ? project.subscription : null;
+  const scheduled = !!(old?.startDate || old?.anchorDate);
+
+  // No start date: billing has not begun, so no periods are created until one is set.
+  if (!input.startDate) {
+    if (scheduled) await clearSchedule(project);
+    return { amount: input.amount, frequency: input.frequency, startDate: null, anchorDate: null, billingFrom: null, firstUpfront: false, stoppedAt: old?.stoppedAt ?? null, nextPaymentDate: null };
+  }
+
   const startDate = dayOf(input.startDate);
   const fresh = { anchorDate: startDate, billingFrom: startDate, firstUpfront: true, stoppedAt: null, nextPaymentDate: null };
   const rescheduled = old && (old.frequency !== input.frequency || !old.startDate || dayOf(old.startDate).getTime() !== startDate.getTime());
@@ -123,17 +146,14 @@ export const editedSubscription = async (project, input) => {
     // price change: periods that have not begun yet take the new amount, older ones stay as they were
     if (old.amount !== input.amount) {
       const rows = await unbilled({ project: project._id, isPeriodCharge: true, periodStart: { $gt: today() }, amount: old.amount });
-      await Payment.updateMany({ _id: { $in: rows.map((p) => p._id) } }, { amount: input.amount });
+      await Payment.updateMany({ _id: { $in: rows.map((p) => p._id) } }, { amount: input.amount, billedAmount: input.amount });
     }
     const { anchorDate, billingFrom, firstUpfront, stoppedAt, nextPaymentDate } = old;
     return { amount: input.amount, frequency: input.frequency, startDate, anchorDate, billingFrom, firstUpfront, stoppedAt, nextPaymentDate };
   }
 
-  if (old) {
-    if (await Payment.exists({ project: project._id, type: "subscription", status: "received" }))
-      throw createHttpError(409, "Billing start date and frequency can't be changed after a payment has been received.");
-    await removeUnpaidPeriods(project._id);
-  }
+  // adding the first start date replaces nothing, so money already received doesn't block it
+  if (scheduled) await clearSchedule(project);
   return { amount: input.amount, frequency: input.frequency, ...fresh, startDate, stoppedAt: old?.stoppedAt ?? null };
 };
 
@@ -153,7 +173,17 @@ export const setStopped = async (project, stopped) => {
   if (stopped === !!sub.stoppedAt) return;
   if (stopped) {
     sub.stoppedAt = new Date();
-    const rows = await Payment.find({ project: project._id, status: "pending", isPeriodCharge: true, periodStart: { $gt: today() } });
+    const upcoming = await Payment.find({ project: project._id, status: "pending", isPeriodCharge: true, periodStart: { $gt: today() } });
+    const rows = [];
+    for (const p of upcoming) {
+      if (p.invoice) {
+        // one the owner made, or that collects more than this period, stays owed
+        if (!p.autoInvoiced || (await Payment.countDocuments({ invoice: p.invoice })) > 1) continue;
+        await Document.deleteOne({ _id: p.invoice });
+        await Payment.updateOne({ _id: p._id }, { invoice: null, autoInvoiced: false });
+      }
+      rows.push(p);
+    }
     await Payment.updateMany({ _id: { $in: rows.map((p) => p._id) } }, { status: "cancelled", autoCancelled: true });
   } else {
     sub.stoppedAt = null;
@@ -192,7 +222,7 @@ export const receivePayment = async (existing, project, fields, amount) => {
     await Payment.create({
       project: existing.project, client: existing.client, amount: balance, type: existing.type,
       periodStart: existing.periodStart, periodEnd: existing.periodEnd, dueDate: existing.dueDate,
-      note: "Balance after part payment", createdBy: fields.confirmedBy,
+      invoice: existing.invoice, upfront: existing.upfront, note: "Balance after part payment", createdBy: fields.confirmedBy,
     });
   }
   return payment;
@@ -201,7 +231,12 @@ export const receivePayment = async (existing, project, fields, amount) => {
 /** After money arrives on a subscription: the project starts, and the next period and date are updated. */
 export const afterSubscriptionPayment = async (project) => {
   if (project.pricingType !== "subscription") return;
-  if (NOT_STARTED.includes(project.status)) project.status = "ongoing";
+  // the project starts once the first period is paid in full; services or a part of it don't start it
+  if (NOT_STARTED.includes(project.status)) {
+    const periods = await Payment.find({ project: project._id, type: "subscription", status: { $ne: "cancelled" } }).sort({ periodStart: 1 });
+    const first = periods.filter((p) => p.periodStart?.getTime() === periods[0]?.periodStart?.getTime());
+    if (first.length && first.every((p) => p.status === "received")) project.status = "ongoing";
+  }
   await syncSubscription(project);
   if (project.isModified()) await project.save();
 };

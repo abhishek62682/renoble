@@ -27,6 +27,8 @@ export type ProjectStatus = "awaiting_approval" | "awaiting_payment" | "ongoing"
 export type PricingType = "one_time" | "subscription";
 export type Frequency = "monthly" | "quarterly" | "yearly";
 
+export const PRICING_LABEL: Record<PricingType, string> = { one_time: "One-time", subscription: "Subscription" };
+
 export interface ProjectFinance {
   agreed: number; received: number; pendingRequested: number; remaining: number;
   paymentStatus: "unpaid" | "partial" | "paid" | "recurring" | "due" | "overdue";
@@ -49,7 +51,7 @@ export interface Project {
   createdAt: string;
 }
 
-export type PaymentType = "advance" | "partial" | "final" | "subscription";
+export type PaymentType = "advance" | "partial" | "final" | "subscription" | "extra";
 export type PaymentMethod = "upi" | "bank_transfer" | "cash" | "cheque" | "card" | "other";
 export interface Payment {
   _id: string;
@@ -62,6 +64,8 @@ export interface Payment {
   receivedDate: string | null;
   periodStart?: string | null; // subscription billing period
   periodEnd?: string | null;
+  invoice?: string | null; // the subscription invoice collecting it
+  isPeriodCharge?: boolean;
   method: PaymentMethod | null;
   reference: string;
   note: string;
@@ -71,15 +75,22 @@ export interface Payment {
 export type DocKind = "quotation" | "invoice" | "receipt";
 export interface Party { name: string; address: string; phone: string; email: string; website?: string }
 export interface LineItem { _id?: string; title: string; description: string; qty: number; rate: number }
+export interface Settlement {
+  invoiceNumber: string; items: LineItem[]; taxPercent: number;
+  total: number; paidBefore: number; received: number; balance: number;
+}
 export interface DocumentRecord {
   _id: string;
   kind: DocKind;
   number: string;
   status: string;
-  project: { _id: string; name: string } | string | null; // empty while a quotation is waiting for the client's yes
+  project: { _id: string; name: string; pricingType?: PricingType } | string | null; // empty while a quotation is waiting for the client's yes
   client: { _id: string; name: string; company?: string } | string;
   payment: string | null;
   sourceQuotation: string | null;
+  pricingType?: PricingType | null; // quotations
+  covers?: string[]; // receipts: payments acknowledged
+  settlement?: Settlement | null; // receipts made against an invoice
   issueDate: string;
   dueDate: string | null;
   billedTo: Party;
@@ -128,7 +139,7 @@ export const PROJECT_STATUS_LABEL: Record<ProjectStatus, string> = {
   cancelled: "Cancelled",
 };
 export const PAYMENT_TYPE_LABEL: Record<PaymentType, string> = {
-  advance: "Advance", partial: "Partial", final: "Final balance", subscription: "Subscription",
+  advance: "Advance", partial: "Partial", final: "Final balance", subscription: "Subscription", extra: "Services",
 };
 export const METHOD_LABEL: Record<PaymentMethod, string> = {
   upi: "UPI", bank_transfer: "Bank transfer", cash: "Cash", cheque: "Cheque", card: "Card", other: "Other",
@@ -197,4 +208,28 @@ export interface BusinessSettings {
   bankAccountName: string; bankAccountNumber: string; bankIfsc: string; bankBranch: string; bankUpi: string;
   taxPercent: number; invoiceDueDays: number; quotationValidDays: number;
   invoiceThankYou: string; invoiceTerms: string; quotationThankYou: string; quotationTerms: string; quotationSubscriptionTerms: string;
+}
+
+/**
+ * The lines a new subscription invoice starts with: the approved quotation's services on the first one,
+ * then the subscription amount for the period that is waiting. All of them can be edited.
+ */
+export function subscriptionLines({ project: p, payments, documents }: { project: Project; payments: Payment[]; documents: DocumentRecord[] }): LineItem[] {
+  const invoices = documents.filter((d) => d.kind === "invoice");
+  const quoted = documents.filter((d) => d.kind === "quotation" && d.status === "approved").flatMap((d) => d.items);
+  if (!invoices.length && quoted.length) return quoted.map(({ title, description, qty, rate }) => ({ title, description, qty, rate }));
+  const next = payments
+    .filter((x) => x.type === "subscription" && x.status === "pending" && !isInvoiced(x, payments, invoices))
+    .sort((a, b) => (a.periodStart ?? "").localeCompare(b.periodStart ?? ""))[0];
+  if (!next && (invoices.length || p.subscription?.startDate)) return [];
+  // the client sees what they pay for: the service as the line, the subscription and its dates under it
+  const plan = `Subscription · ${p.subscription?.frequency ?? "monthly"}`;
+  const title = p.services?.length ? p.services.join(", ") : p.name;
+  return [{ title, description: [plan, next && periodLabel(next)].filter(Boolean).join("\n"), qty: 1, rate: next?.amount ?? p.subscription?.amount ?? 0 }];
+}
+
+/** The invoice collecting a payment (older invoices point at one payment of the period). */
+export function isInvoiced(pay: Payment, payments: Payment[], invoices: DocumentRecord[]) {
+  const ids = pay.periodStart ? payments.filter((x) => x.periodStart === pay.periodStart).map((x) => x._id) : [pay._id];
+  return !!pay.invoice || invoices.some((d) => !!d.payment && ids.includes(d.payment));
 }

@@ -45,7 +45,10 @@ export default function PaymentsPage() {
                   <TableCell>{formatDate(tab === "pending" ? p.dueDate : p.receivedDate)}</TableCell>
                   <TableCell><StatusBadge value={isOverdue(p) ? "overdue" : p.status} /></TableCell>
                   <TableCell className="text-right">
-                    {p.status === "pending"
+                    {typeof p.project === "object" && p.project.pricingType === "subscription" && p.status === "pending"
+                      // subscription money is received on the invoice, from the project page
+                      ? <Button size="sm" variant="outline" onClick={() => navigate(`/dashboard/projects/${idOf(p.project)}`)}>{p.invoice ? "Payment received" : "Create invoice"}</Button>
+                      : p.status === "pending"
                       ? <Button size="sm" onClick={() => setConfirming(p)}><BadgeCheck className="h-4 w-4" /> Confirm received</Button>
                       : <Button size="sm" variant="outline" disabled={receipt.isPending} onClick={() => receipt.mutate(p._id)}><Receipt className="h-4 w-4" /> Receipt</Button>}
                   </TableCell>

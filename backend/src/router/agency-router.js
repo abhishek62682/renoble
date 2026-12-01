@@ -70,6 +70,7 @@ router.delete("/payments/:id", OWNER, payments.cancelPayment);
 router.get("/documents", OWNER, docs.listDocuments);
 router.get("/documents/next-number", OWNER, docs.nextNumber);
 router.post("/documents/receipts", OWNER, validate(v.createReceiptSchema), docs.createReceipt);
+router.post("/documents/:id/revert-payment", OWNER, docs.revertPayment);
 router.post("/documents/:id/receipt", OWNER, validate(v.invoiceReceiptSchema), docs.receiptForInvoice);
 router.post("/documents", OWNER, validate(v.createDocSchema), docs.createDocument);
 router.get("/documents/:id", OWNER, docs.getDocument);
