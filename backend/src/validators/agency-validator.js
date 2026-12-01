@@ -67,10 +67,8 @@ const projectBase = z.object({
   subscription: z
     .object({
       amount: z.coerce.number().min(0).nullable().optional(),
-      advanceAmount: z.coerce.number().min(0).optional().default(0),
       frequency: z.enum(["monthly", "quarterly", "yearly"]).nullable().optional(),
       startDate: date.optional(),
-      nextPaymentDate: date.optional(),
     })
     .optional(),
 });
@@ -87,14 +85,16 @@ const pricingCheck = (b, ctx) => {
     if (!b.subscription?.frequency)
       ctx.addIssue({ code: "custom", path: ["subscription", "frequency"], message: "Billing frequency is required" });
     if (!b.subscription?.startDate)
-      ctx.addIssue({ code: "custom", path: ["subscription", "startDate"], message: "Start date is required" });
-    if (!b.subscription?.nextPaymentDate)
-      ctx.addIssue({ code: "custom", path: ["subscription", "nextPaymentDate"], message: "Next payment date is required" });
+      ctx.addIssue({ code: "custom", path: ["subscription", "startDate"], message: "Billing start date is required" });
   }
 };
 export const projectBody = projectBase.superRefine(pricingCheck);
 export const createProjectSchema = z.object({ body: projectBody });
 export const updateProjectSchema = z.object({ body: projectBody, params: id });
+export const memberRoleSchema = z.object({
+  body: z.object({ role: z.enum(["OWNER", "DESIGNER"], { message: "Select a role" }) }),
+  params: id,
+});
 export const subscriptionStopSchema = z.object({ body: z.object({ stopped: z.boolean() }), params: id });
 export const projectStatusSchema = z.object({
   body: z.object({
@@ -114,6 +114,7 @@ export const createPaymentSchema = z.object({
 });
 export const confirmPaymentSchema = z.object({
   body: z.object({
+    amount: z.coerce.number().min(1, "Amount must be greater than 0").optional(), // less than requested = part payment
     receivedDate: date.optional(),
     method: z.enum(["upi", "bank_transfer", "cash", "cheque", "card", "other"], { message: "Select a payment method" }),
     reference: str(120),
@@ -146,16 +147,8 @@ export const docBody = z.object({
   taxPercent: z.coerce.number().min(0).max(100).default(0),
   advanceReceived: z.coerce.number().min(0).default(0),
   part: z.enum(["advance", "remaining"]).nullable().optional(),
-  bank: z
-    .object({
-      show: z.boolean().default(false),
-      accountName: z.string().trim().max(120).default(""),
-      accountNumber: z.string().trim().max(40).default(""),
-      ifsc: z.string().trim().max(20).default(""),
-      branch: z.string().trim().max(120).default(""),
-      upi: z.string().trim().max(80).default(""),
-    })
-    .optional(),
+  bank: z.object({ show: z.boolean().default(false) }).optional(), // only visibility; the details come from the server
+  showQr: z.boolean().optional(), // invoices only
   thankYou: str(300),
   terms: str(500),
   status: z.string().optional(),
@@ -217,13 +210,6 @@ export const settingsSchema = z.object({
     phone: z.string().trim().max(40).default(""),
     email: z.union([z.literal(""), z.string().trim().email("Invalid email")]).default(""),
     website: z.string().trim().max(120).default(""),
-    bankAccountName: z.string().trim().max(120).default(""),
-    bankAccountNumber: z.string().trim().max(40).default(""),
-    bankIfsc: z.string().trim().max(20).default(""),
-    bankBranch: z.string().trim().max(120).default(""),
-    bankUpi: z.string().trim().max(80).default(""),
-    panelColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a hex colour like #1a1a1a").default("#1a1a1a"),
-    accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a hex colour like #7241fa").default("#7241fa"),
     taxPercent: z.coerce.number().min(0).max(100).default(0),
     invoiceDueDays: z.coerce.number().int().min(0).max(365).default(5),
     quotationValidDays: z.coerce.number().int().min(0).max(365).default(15),

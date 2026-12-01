@@ -10,7 +10,7 @@ import { createReceipt, listPayments } from "@/config/api/agency.api";
 import { EmptyState, PageHeader, Pager, StatusBadge, TextLink, errMsg } from "@/components/agency/common";
 import { ConfirmPaymentDialog, useRefreshMoney } from "@/components/agency/PaymentDialogs";
 import { toast } from "sonner";
-import { docPath, formatDate, formatINR, idOf, METHOD_LABEL, nameOf, PAYMENT_TYPE_LABEL, type Payment } from "@/types/agency";
+import { docPath, formatDate, formatINR, idOf, isOverdue, METHOD_LABEL, nameOf, PAYMENT_TYPE_LABEL, periodLabel, type Payment } from "@/types/agency";
 
 export default function PaymentsPage() {
   const navigate = useNavigate();
@@ -28,7 +28,7 @@ export default function PaymentsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Payments" description="Payments only count as received once you confirm them. Requests are created from a project." />
+      <PageHeader title="Payments" description="Payments only count as received once you confirm them. Subscription periods are added automatically." />
       <Tabs value={tab} onValueChange={(v) => { setTab(v as typeof tab); setPage(1); }}>
         <TabsList><TabsTrigger value="pending">Pending</TabsTrigger><TabsTrigger value="received">Received</TabsTrigger></TabsList>
       </Tabs>
@@ -40,10 +40,10 @@ export default function PaymentsPage() {
               {rows.map((p) => (
                 <TableRow key={p._id}>
                   <TableCell><TextLink to={`/dashboard/projects/${idOf(p.project)}`}>{nameOf(p.project as { name: string })}</TextLink><div className="text-xs text-muted-foreground">{nameOf(p.client as { name: string })}</div></TableCell>
-                  <TableCell>{PAYMENT_TYPE_LABEL[p.type]}{p.method && <div className="text-xs text-muted-foreground">{METHOD_LABEL[p.method]}</div>}</TableCell>
+                  <TableCell>{PAYMENT_TYPE_LABEL[p.type]}{p.periodStart && <div className="text-xs text-muted-foreground">{periodLabel(p)}</div>}{p.method && <div className="text-xs text-muted-foreground">{METHOD_LABEL[p.method]}</div>}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatINR(p.amount)}</TableCell>
                   <TableCell>{formatDate(tab === "pending" ? p.dueDate : p.receivedDate)}</TableCell>
-                  <TableCell><StatusBadge value={p.status} /></TableCell>
+                  <TableCell><StatusBadge value={isOverdue(p) ? "overdue" : p.status} /></TableCell>
                   <TableCell className="text-right">
                     {p.status === "pending"
                       ? <Button size="sm" onClick={() => setConfirming(p)}><BadgeCheck className="h-4 w-4" /> Confirm received</Button>

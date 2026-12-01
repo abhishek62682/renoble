@@ -4,6 +4,8 @@ const TITLE_RULES: [RegExp, string][] = [
   [/^\/dashboard\/home$/, "Dashboard"],
   [/^\/dashboard\/clients\/[^/]+$/, "Client"],
   [/^\/dashboard\/clients$/, "Clients & Leads"],
+  [/^\/dashboard\/leads$/, "Leads"],
+  [/^\/dashboard\/team$/, "Team"],
   [/^\/dashboard\/projects\/create$/, "New Project"],
   [/^\/dashboard\/projects\/[^/]+\/edit$/, "Edit Project"],
   [/^\/dashboard\/projects\/[^/]+$/, "Project"],
@@ -20,6 +22,7 @@ const TITLE_RULES: [RegExp, string][] = [
   [/^\/dashboard\/receipts$/, "Receipts"],
   [/^\/dashboard\/reports$/, "Reports"],
   [/^\/dashboard\/settings$/, "Settings"],
+  [/^\/dashboard\/sessions$/, "Sessions"],
 ];
 
 export const getPageTitle = (pathname: string) =>

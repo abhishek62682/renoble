@@ -71,7 +71,7 @@ export default function DocumentsPage() {
                       <TableCell className="font-medium">{d.number}</TableCell>
                       <TableCell><div>{d.billedTo?.name || nameOf(d.client)}</div><div className="text-xs text-muted-foreground">{d.project ? nameOf(d.project as { name: string }) : "No project yet"}</div></TableCell>
                       <TableCell className="hidden sm:table-cell">{formatDate(d.issueDate)}</TableCell>
-                      <TableCell className="text-right tabular-nums">{formatINR(kind === "invoice" ? t.due : t.total)}{kind === "invoice" && <div className="text-xs text-muted-foreground">due</div>}</TableCell>
+                      <TableCell className="text-right tabular-nums">{formatINR(kind === "invoice" ? t.due : t.total)}{kind === "invoice" && <div className="text-xs text-muted-foreground">{d.status === "paid" ? "paid" : "due"}</div>}</TableCell>
                       <TableCell><StatusBadge value={d.status} /></TableCell>
                       <TableCell>
                         <RowActions actions={[

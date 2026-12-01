@@ -11,7 +11,7 @@ import {
   SidebarMenu,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import { BarChart3, CheckSquare, FileText, FolderKanban, LayoutDashboard, Target, Users, ReceiptText, UsersRound, Wallet, FileSignature } from "lucide-react"
+import { BarChart3, CheckSquare, FileText, FolderKanban, LayoutDashboard, Target, Users, ReceiptText, UsersRound, Wallet, FileSignature, MonitorSmartphone } from "lucide-react"
 
 import { LogoMark } from "@/components/LogoMark";
 import { ROLE_GROUPS } from "@/config/roles";
@@ -29,6 +29,7 @@ const data = {
     { title: "Invoices",        url: "/dashboard/invoices",   icon: FileText,        roles: ROLE_GROUPS.OWNER },
     { title: "Receipts",        url: "/dashboard/receipts",   icon: ReceiptText,     roles: ROLE_GROUPS.OWNER },
     { title: "Reports",         url: "/dashboard/reports",    icon: BarChart3,       roles: ROLE_GROUPS.OWNER },
+    { title: "Sessions",        url: "/dashboard/sessions",   icon: MonitorSmartphone, roles: ROLE_GROUPS.OWNER },
   ],
 };
 

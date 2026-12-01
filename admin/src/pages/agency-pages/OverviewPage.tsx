@@ -4,7 +4,8 @@ import { CheckCircle2, Clock, FolderKanban, Hourglass, ListTodo, Wallet } from "
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { getDashboard } from "@/config/api/agency.api";
-import { MetricCard, PageHeader } from "@/components/agency/common";
+import { MetricCard } from "@/components/agency/common";
+import { DashboardHero } from "@/components/agency/DashboardHero";
 import { useProfileStore } from "@/config/store/profile";
 import { formatDate, formatINR, nameOf, PAYMENT_TYPE_LABEL } from "@/types/agency";
 
@@ -12,7 +13,14 @@ export default function OverviewPage() {
   const profile = useProfileStore((s) => s.profile);
   const isOwner = profile?.role === "OWNER";
   const { data: d, isLoading } = useQuery({ queryKey: ["dashboard"], queryFn: getDashboard });
-  if (isLoading || !d) return <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-28" />)}</div>;
+  if (isLoading || !d) {
+    return (
+      <div className="space-y-6">
+        <DashboardHero name={profile?.username} />
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-28" />)}</div>
+      </div>
+    );
+  }
 
   const tiles = isOwner
     ? [
@@ -30,7 +38,7 @@ export default function OverviewPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={`Welcome${profile?.username ? `, ${profile.username}` : ""}`} description="Here's where everything stands today." />
+      <DashboardHero name={profile?.username} />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {tiles.map((t) => <MetricCard key={t.label} {...t} />)}

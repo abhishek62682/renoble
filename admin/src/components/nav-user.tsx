@@ -15,19 +15,16 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { useAuthStore } from "@/config/store/auth";
+import { endSession } from "@/config/session";
+import { logoutUser } from "@/config/api/auth.api";
 import { useProfileStore } from "@/config/store/profile";
 import { Link, useNavigate } from "react-router-dom";
 import { Settings } from "lucide-react";
-
-import { queryClient } from "@/main";
 
 export function NavUser() {
   const { isMobile } = useSidebar();
   const navigate = useNavigate();
 
-  const logout = useAuthStore((store) => store.logout);
-  const clearProfile = useProfileStore((store) => store.clearProfile);
   const profile = useProfileStore((store) => store.profile);
 
   const username = profile ? profile.username : "—";
@@ -43,11 +40,10 @@ export function NavUser() {
         .slice(0, 2)
     : "?";
 
-  const handleLogout = () => {
-    clearProfile();
-    logout();
-  queryClient.removeQueries({ queryKey: ["profile"] });
-
+  const handleLogout = async () => {
+    // end the session on the server too; sign out here even if it can't be reached
+    await logoutUser().catch(() => {});
+    endSession();
     navigate("/auth/login");
   };
 

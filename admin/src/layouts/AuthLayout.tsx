@@ -1,6 +1,7 @@
 import { useAuthStore } from "@/config/store/auth";
 import { Navigate, Outlet } from "react-router-dom";
 import { LogoMark } from "@/components/LogoMark";
+import { LoginShowcase } from "@/components/LoginShowcase";
 
 const AuthLayout = () => {
   const { isAuthenticated, email } = useAuthStore((store) => store?.user);
@@ -23,11 +24,8 @@ const AuthLayout = () => {
           </div>
         </div>
       </div>
-      <div className="relative hidden items-center justify-center bg-[#1b1b1b] lg:flex">
-        <div className="max-w-sm px-10 text-white">
-          <h2 className="text-3xl font-semibold leading-tight">Clients, projects and payments in one place.</h2>
-          <p className="mt-3 text-sm text-white/60">Quotations, invoices and receipts, ready to send.</p>
-        </div>
+      <div className="relative hidden bg-[#1b1b1b] lg:block">
+        <LoginShowcase />
       </div>
     </div>
   );

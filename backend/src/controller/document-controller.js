@@ -6,6 +6,8 @@ import Client from "../model/client-model.js";
 import { nextSeq, peekSeq } from "../model/counter-model.js";
 import { loadSettings } from "../model/settings-model.js";
 import { oid, ok, paginationMeta, parsePaging } from "../utils/agency.js";
+import { afterSubscriptionPayment, receivePayment } from "../utils/billing.js";
+import { updateInvoices } from "../utils/invoices.js";
 
 const PREFIX = { quotation: "QT", invoice: "INV", receipt: "RCT" };
 
@@ -55,6 +57,14 @@ export const getDocument = async (req, res) => {
   ok(res, doc, "Document fetched.");
 };
 
+const BANK_KEYS = ["accountName", "accountNumber", "ifsc", "branch", "upi"];
+
+// The bank block printed on invoices is never taken from the request.
+const savedBank = async () => {
+  const s = await loadSettings();
+  return { accountName: s.bankAccountName || s.businessName, accountNumber: s.bankAccountNumber, ifsc: s.bankIfsc, branch: s.bankBranch, upi: s.bankUpi };
+};
+
 // POST /documents — quotation or invoice (number is always assigned by the server)
 export const createDocument = async (req, res) => {
   const { kind, project: projectId, client: clientId, payment: paymentId, ...rest } = req.body;
@@ -70,9 +80,19 @@ export const createDocument = async (req, res) => {
     payment = await Payment.findById(oid(paymentId));
     if (!payment || String(payment.project) !== String(project._id)) throw createHttpError(404, "Payment not found on this project.");
     if (payment.status !== "pending") throw createHttpError(409, "An invoice can only be raised for a pending payment request.");
-    if (await Document.exists({ kind: "invoice", payment: payment._id })) throw createHttpError(409, "An invoice already exists for this payment.");
+    // a billing period paid in parts has several payment records but gets only one invoice
+    const sameCharge = payment.periodStart
+      ? await Payment.find({ project: project._id, periodStart: payment.periodStart }).distinct("_id")
+      : [payment._id];
+    if (await Document.exists({ kind: "invoice", payment: { $in: sameCharge } }))
+      throw createHttpError(409, payment.periodStart ? "An invoice already exists for this billing period." : "An invoice already exists for this payment.");
   }
   const issueDate = rest.issueDate;
+  if (kind === "invoice") rest.bank = { ...(await savedBank()), show: rest.bank?.show ?? false };
+  else {
+    delete rest.bank;
+    delete rest.showQr;
+  }
   const doc = await Document.create({
     ...rest,
     kind,
@@ -91,7 +111,13 @@ export const updateDocument = async (req, res) => {
   const doc = await Document.findById(oid(req.params.id));
   if (!doc) throw createHttpError(404, "Document not found.");
   if (doc.kind === "receipt") throw createHttpError(409, "Receipts can't be edited.");
-  const { status, ...body } = req.body; // status changes go through /status
+  const { status, bank, ...body } = req.body; // status changes go through /status
+  if (doc.kind === "invoice" && bank) {
+    // an invoice keeps the details it was issued with; older ones without any take the saved ones
+    const own = BANK_KEYS.some((k) => doc.bank?.[k]);
+    const details = own ? Object.fromEntries(BANK_KEYS.map((k) => [k, doc.bank[k]])) : await savedBank();
+    body.bank = { ...details, show: bank.show };
+  }
   doc.set(body);
   await doc.save();
   ok(res, doc, "Saved.");
@@ -149,6 +175,8 @@ export const convertQuotation = async (req, res) => {
   ok(res, invoice, "Invoice created from quotation.", 201);
 };
 
+const day = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
 // Builds (or returns the existing) receipt for a payment that is already confirmed as received.
 const issueReceipt = async (payment, userId) => {
   const existing = await Document.findOne({ kind: "receipt", payment: payment._id });
@@ -172,7 +200,12 @@ const issueReceipt = async (payment, userId) => {
     issueDate,
     billedTo: { name: project.businessName || client.name, address: client.address, phone: client.phone, email: client.email },
     from: { name: biz.businessName, address: biz.address, phone: biz.phone, email: biz.email, website: biz.website },
-    items: [{ title: project.services?.length ? project.services.join(", ") : project.name, description: label, qty: 1, rate: payment.amount }],
+    items: [{
+      title: project.services?.length ? project.services.join(", ") : project.name,
+      description: payment.periodStart ? `${label} for ${day(payment.periodStart)} to ${day(payment.periodEnd)}` : label,
+      qty: 1,
+      rate: payment.amount,
+    }],
     taxPercent: 0,
     thankYou: "Thank you for your payment!",
     terms: "",
@@ -232,12 +265,27 @@ export const receiptForInvoice = async (req, res) => {
   if (!inv || inv.kind !== "invoice") throw createHttpError(404, "Invoice not found.");
 
   let payment = inv.payment ? await Payment.findById(inv.payment) : null;
+  const { method, reference, receivedDate } = req.body;
   if (payment?.status === "received") {
-    const { doc } = await issueReceipt(payment, req.user._id);
-    return ok(res, doc, "Receipt ready.");
+    // part-paid billing period: the next receipt records the money for the balance
+    const balance = payment.periodStart
+      ? await Payment.findOne({ project: payment.project, periodStart: payment.periodStart, status: "pending" })
+      : null;
+    if (!balance) {
+      const { doc } = await issueReceipt(payment, req.user._id);
+      return ok(res, doc, "Receipt ready.");
+    }
+    if (!method) throw createHttpError(422, "Select how the money was received.");
+    const project = await Project.findById(inv.project);
+    const paid = await receivePayment(balance, project, {
+      method, reference: reference || "", receivedDate: receivedDate ?? new Date(), confirmedBy: req.user._id, confirmedAt: new Date(),
+    });
+    await updateInvoices(paid, project);
+    await afterSubscriptionPayment(project);
+    const { doc } = await issueReceipt(paid, req.user._id);
+    return ok(res, doc, "Receipt issued.", 201);
   }
 
-  const { method, reference, receivedDate } = req.body;
   if (!method) throw createHttpError(422, "Select how the money was received.");
 
   const project = await Project.findById(inv.project);
@@ -252,20 +300,28 @@ export const receiptForInvoice = async (req, res) => {
     if (amount > remaining) throw createHttpError(422, `Amount exceeds the remaining balance (₹${remaining}).`);
   }
 
-  const fields = { status: "received", method, reference: reference || "", receivedDate: receivedDate ?? new Date(), confirmedBy: req.user._id, confirmedAt: new Date() };
+  const fields = { method, reference: reference || "", receivedDate: receivedDate ?? new Date(), confirmedBy: req.user._id, confirmedAt: new Date() };
+  const isSub = project.pricingType === "subscription";
   if (payment) {
-    payment = await Payment.findOneAndUpdate({ _id: payment._id, status: "pending" }, fields, { new: true, runValidators: true });
-    if (!payment) throw createHttpError(409, "This payment was already updated.");
+    payment = await receivePayment(payment, project, fields);
   } else {
-    const isSub = project.pricingType === "subscription";
-    const hasAdvance = await Payment.exists({ project: project._id, type: "advance", status: { $ne: "cancelled" } });
-    const type = isSub ? "subscription" : inv.part === "advance" && !hasAdvance ? "advance" : received + amount >= (project.oneTime?.totalPrice ?? 0) ? "final" : "partial";
-    payment = await Payment.create({ project: project._id, client: project.client, amount, type, ...fields, createdBy: req.user._id })
-      .catch((e) => { if (e.code === 11000) throw createHttpError(409, "That transaction reference is already recorded on this project."); throw e; });
+    // a subscription invoice with no linked request pays the oldest unpaid period
+    const open = isSub ? await Payment.findOne({ project: project._id, status: "pending" }).sort({ dueDate: 1, createdAt: 1 }) : null;
+    if (open) {
+      if (amount > open.amount) open.amount = amount; // e.g. tax added on the invoice
+      payment = await receivePayment(open, project, fields, amount);
+    } else {
+      const hasAdvance = await Payment.exists({ project: project._id, type: "advance", status: { $ne: "cancelled" } });
+      const type = isSub ? "subscription" : inv.part === "advance" && !hasAdvance ? "advance" : received + amount >= (project.oneTime?.totalPrice ?? 0) ? "final" : "partial";
+      payment = await Payment.create({ project: project._id, client: project.client, amount, type, ...fields, status: "received", createdBy: req.user._id })
+        .catch((e) => { if (e.code === 11000) throw createHttpError(409, "That transaction reference is already recorded on this project."); throw e; });
+    }
     inv.payment = payment._id;
   }
   inv.status = "paid";
   await inv.save();
+  if (isSub) await updateInvoices(payment, project);
+  await afterSubscriptionPayment(project);
   const { doc } = await issueReceipt(payment, req.user._id);
   ok(res, doc, "Receipt issued.", 201);
 };

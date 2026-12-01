@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { useNow } from "@/hooks/use-now";
 
 type SiteHeaderProps = {
   title: string;
@@ -8,13 +8,12 @@ type SiteHeaderProps = {
 
 /** Live date and time for the top right of every page. */
 function Clock() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => { const t = setInterval(() => setNow(new Date()), 15_000); return () => clearInterval(t); }, []);
+  const now = useNow();
   return (
     <div className="ml-auto flex items-center gap-2 text-sm text-muted-foreground tabular-nums">
       <span className="hidden sm:inline">{now.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</span>
       <span className="hidden h-3 w-px bg-border sm:inline-block" />
-      <span className="font-medium text-foreground">{now.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true }).toUpperCase()}</span>
+      <span className="font-medium text-foreground">{now.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true }).toUpperCase()}</span>
     </div>
   );
 }

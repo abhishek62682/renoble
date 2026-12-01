@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, BadgeCheck, CirclePause, CirclePlay, FileText, Pencil, Receipt, Trash2 } from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
+import { BadgeCheck, CirclePause, CirclePlay, FileText, Pencil, Receipt, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { BackButton } from "@/components/agency/BackButton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -14,7 +15,7 @@ import { ConfirmPaymentDialog, useRefreshMoney } from "@/components/agency/Payme
 import { TaskPanel } from "@/components/agency/TaskPanel";
 import { useProfileStore } from "@/config/store/profile";
 import {
-  docPath, formatDate, formatINR, KIND_LABEL, METHOD_LABEL, nameOf, PAYMENT_TYPE_LABEL, PROJECT_STATUS_LABEL,
+  docPath, formatDate, formatINR, isOverdue, KIND_LABEL, METHOD_LABEL, nameOf, PAYMENT_TYPE_LABEL, periodLabel, PROJECT_STATUS_LABEL,
   type Payment, type ProjectStatus,
 } from "@/types/agency";
 
@@ -28,6 +29,7 @@ export default function ProjectDetailPage() {
   const [confirming, setConfirming] = useState<Payment | null>(null);
   const [delOpen, setDelOpen] = useState(false);
   const [stopOpen, setStopOpen] = useState(false);
+  const [cancelling, setCancelling] = useState<Payment | null>(null);
 
   const { data, isLoading, isError } = useQuery({ queryKey: ["project", id], queryFn: () => getProject(id) });
 
@@ -61,23 +63,26 @@ export default function ProjectDetailPage() {
   if (isError || !data) return <EmptyState text="This project could not be found." action={<Button size="sm" onClick={() => navigate("/dashboard/projects")}>Back to projects</Button>} />;
   const { project: p, payments, documents, tasks } = data;
   const f = p.finance;
-  const invoiceFor = (paymentId: string) => documents.find((d) => d.kind === "invoice" && d.payment === paymentId);
+  // part payments of one billing period share that period's invoice
+  const invoiceFor = (pay: Payment) => {
+    const ids = pay.periodStart ? payments.filter((x) => x.periodStart === pay.periodStart).map((x) => x._id) : [pay._id];
+    return documents.find((d) => d.kind === "invoice" && !!d.payment && ids.includes(d.payment));
+  };
   const receiptFor = (paymentId: string) => documents.find((d) => d.kind === "receipt" && d.payment === paymentId);
 
   return (
     <div className="space-y-4">
-      <Link to="/dashboard/projects" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="h-4 w-4" /> Projects
-      </Link>
-
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
+        <div className="flex items-start gap-3">
+          <BackButton to="/dashboard/projects" label="Back to projects" />
+          <div className="flex min-h-9 flex-col justify-center">
           <h2 className="text-xl font-semibold">{nameOf(p.client)}</h2>
           {(p.businessName || p.startDate || p.deadline) && (
             <p className="text-sm text-muted-foreground">
               {[p.businessName, p.startDate && `Start ${formatDate(p.startDate)}`, p.deadline && `Deadline ${formatDate(p.deadline)}`].filter(Boolean).join(" · ")}
             </p>
           )}
+          </div>
         </div>
         {isOwner && (
           <div className="flex flex-wrap items-center gap-2">
@@ -125,22 +130,23 @@ export default function ProjectDetailPage() {
           <TabsContent value="payments" className="space-y-3">
             <div className="flex justify-end">
             </div>
-            {payments.length === 0 ? <EmptyState text="No payments yet. Request the advance to get started." /> : (
+            {payments.length === 0 ? <EmptyState text={p.pricingType === "subscription" ? "No billing periods yet." : "No payments yet. Make an invoice from the Projects list, then use Generate receipt once the money arrives."} /> : (
               <div className="overflow-x-auto rounded-lg border">
                 <Table>
                   <TableHeader><TableRow><TableHead>Type</TableHead><TableHead className="text-right">Amount</TableHead><TableHead>Status</TableHead><TableHead>Date</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {payments.map((pay) => {
-                      const inv = invoiceFor(pay._id);
+                      const inv = invoiceFor(pay);
                       const rc = receiptFor(pay._id);
                       return (
                         <TableRow key={pay._id}>
                           <TableCell>
                             <div className="font-medium">{PAYMENT_TYPE_LABEL[pay.type]}</div>
+                            {pay.periodStart && <div className="text-xs text-muted-foreground">{periodLabel(pay)}</div>}
                             {pay.method && <div className="text-xs text-muted-foreground">{METHOD_LABEL[pay.method]}{pay.reference && ` · ${pay.reference}`}</div>}
                           </TableCell>
                           <TableCell className="text-right tabular-nums">{formatINR(pay.amount)}</TableCell>
-                          <TableCell><StatusBadge value={pay.status} /></TableCell>
+                          <TableCell><StatusBadge value={isOverdue(pay) ? "overdue" : pay.status} /></TableCell>
                           <TableCell className="text-sm">{pay.status === "received" ? `Received ${formatDate(pay.receivedDate)}` : pay.dueDate ? `Due ${formatDate(pay.dueDate)}` : "—"}</TableCell>
                           <TableCell>
                             <div className="flex flex-wrap justify-end gap-1.5">
@@ -150,7 +156,7 @@ export default function ProjectDetailPage() {
                                     ? <Button size="sm" variant="outline" onClick={() => navigate(docPath(inv))}><FileText className="h-4 w-4" /> {inv.number}</Button>
                                     : <Button size="sm" variant="outline" onClick={() => navigate(`/dashboard/invoices/create?project=${p._id}&payment=${pay._id}`)}><FileText className="h-4 w-4" /> Invoice</Button>}
                                   <Button size="sm" onClick={() => setConfirming(pay)}><BadgeCheck className="h-4 w-4" /> Confirm received</Button>
-                                  <Button size="icon" variant="ghost" onClick={() => cancel.mutate(pay._id)}><Trash2 className="h-4 w-4 text-muted-foreground" /></Button>
+                                  <Button size="icon" variant="ghost" onClick={() => (pay.periodStart ? setCancelling(pay) : cancel.mutate(pay._id))}><Trash2 className="h-4 w-4 text-muted-foreground" /></Button>
                                 </>
                               )}
                               {pay.status === "received" && (rc
@@ -195,8 +201,13 @@ export default function ProjectDetailPage() {
 
       <ConfirmPaymentDialog payment={confirming} onOpenChange={(o) => !o && setConfirming(null)} />
       <ConfirmDialog
+        open={!!cancelling} onOpenChange={(o) => !o && setCancelling(null)} title="Cancel this period's payment?"
+        description={cancelling ? `${formatINR(cancelling.amount)} for ${periodLabel(cancelling)} will no longer be owed. It stays in the history as cancelled and can't be restored.` : ""}
+        confirmLabel="Cancel payment" onConfirm={() => cancelling && cancel.mutate(cancelling._id)} pending={cancel.isPending}
+      />
+      <ConfirmDialog
         open={stopOpen} onOpenChange={setStopOpen} title="Stop this subscription?"
-        description="No new subscription payments can be requested and it stops counting as recurring income. Payments already requested stay as they are. You can resume it later."
+        description="No new billing periods are added and it stops counting as recurring income. Periods that have not started are cancelled; amounts already owed stay pending. You can resume it later."
         confirmLabel="Stop subscription" onConfirm={() => stopSub.mutate(true)} pending={stopSub.isPending}
       />
       <ConfirmDialog

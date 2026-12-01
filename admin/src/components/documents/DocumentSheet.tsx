@@ -1,13 +1,14 @@
+import { useLayoutEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/LogoMark";
-import { useBrand } from "@/config/useBrand";
 import { calcTotals, formatDate, KIND_LABEL, METHOD_LABEL, type BankDetails, type DocKind, type DocumentRecord, type PaymentMethod } from "@/types/agency";
+import upiQr from "@/assets/upi-qr.png";
 
 
 /** A4 in CSS px at the PDF's native size (595 × 842 pt). Everything below is positioned from the reference invoice. */
 export const SHEET_W = 595;
 export const SHEET_H = 842;
 
-type Sheet = Pick<DocumentRecord, "items" | "taxPercent" | "advanceReceived" | "billedTo" | "from" | "thankYou" | "terms" | "issueDate" | "dueDate" | "paymentInfo"> & {
+type Sheet = Pick<DocumentRecord, "items" | "taxPercent" | "advanceReceived" | "billedTo" | "from" | "thankYou" | "terms" | "issueDate" | "dueDate" | "paymentInfo" | "showQr"> & {
   kind: DocKind;
   number: string;
   bank?: BankDetails; // invoices only
@@ -27,14 +28,15 @@ const isBullet = (l: string) => /^\s*[-•*]\s+/.test(l);
 const stripBullet = (l: string) => l.replace(/^\s*[-•*]\s+/, "");
 
 const money = (n: number) => "₹ " + (n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const ACCENT = "#7241fa"; // highlighted total line
 const COLS = "312px 24px 80px 99px"; // Service | Qty | Rate | Total  (x = 40 / 352 / 376 / 456 → 555)
 
 export function DocumentSheet({ doc }: { doc: Sheet }) {
-  const { accentColor } = useBrand();
   const t = calcTotals(doc);
   const isInvoice = doc.kind === "invoice";
   const isReceipt = doc.kind === "receipt";
   const b = doc.bank;
+  const showQr = isInvoice && !!doc.showQr;
   // "Notes & Terms": one bullet per line of the terms box (not shown on receipts)
   const termLines = isReceipt ? [] : (doc.terms || "").split("\n").map((l) => stripBullet(l).trim()).filter(Boolean);
   // quotations say how long they stay valid, worked out from the issue and valid-until dates
@@ -68,6 +70,17 @@ export function DocumentSheet({ doc }: { doc: Sheet }) {
   const accentLabel = isReceipt ? "Amount received" : isInvoice ? "Amount due" : "Grand total";
   const accentValue = isInvoice ? t.due : t.total;
 
+  // the page has a fixed size: tell the editor when the items run into the text at the bottom
+  const totalsRef = useRef<HTMLDivElement>(null);
+  const closingRef = useRef<HTMLDivElement>(null);
+  const [tooLong, setTooLong] = useState(false);
+  useLayoutEffect(() => {
+    const totals = totalsRef.current;
+    if (!totals?.offsetParent) return;
+    const bottom = (totals.offsetParent as HTMLElement).offsetTop + totals.offsetTop + totals.offsetHeight;
+    setTooLong(bottom > (closingRef.current?.offsetTop ?? 773) + 1);
+  });
+
   return (
     <div
       id="print-doc"
@@ -76,6 +89,12 @@ export function DocumentSheet({ doc }: { doc: Sheet }) {
         fontFamily: "Inter, system-ui, sans-serif", fontSize: 11, lineHeight: "16px",
       }}
     >
+      {tooLong && (
+        <div className="doc-warning" role="alert" style={{ position: "absolute", left: 0, right: 0, top: 0, zIndex: 1, background: "#fef3c7", color: "#92400e", textAlign: "center", padding: "3px 8px", fontWeight: 500 }}>
+          Too long for one page. Shorten the items or notes.
+        </div>
+      )}
+
       {/* title + number + logo */}
       <div style={{ position: "absolute", left: 40, top: 26.5, display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
         <span style={{ fontSize: 28, fontWeight: 500, lineHeight: "40px", letterSpacing: "-0.01em", textTransform: "uppercase" }}>{KIND_LABEL[doc.kind]}</span>
@@ -147,7 +166,7 @@ export function DocumentSheet({ doc }: { doc: Sheet }) {
         </div>
 
       {/* totals (fixed so the rule always sits at the reference position) */}
-      <div style={{ width: 515, borderTop: `1px solid ${C.rule}` }}>
+      <div ref={totalsRef} style={{ width: 515, borderTop: `1px solid ${C.rule}` }}>
         <div style={{ marginLeft: 312, width: 203 }}>
           {row("Subtotal", money(t.subtotal))}
           {row(`Tax (${doc.taxPercent || 0}%)`, money(t.tax), { last: !isInvoice || t.advance <= 0 })}
@@ -155,7 +174,7 @@ export function DocumentSheet({ doc }: { doc: Sheet }) {
           <div
             style={{
               display: "flex", justifyContent: "space-between", boxSizing: "border-box", height: 34, paddingTop: 9.4,
-              borderTop: `2px solid ${accentColor}`, borderBottom: `2px solid ${accentColor}`, color: accentColor, fontWeight: 500,
+              borderTop: `2px solid ${ACCENT}`, borderBottom: `2px solid ${ACCENT}`, color: ACCENT, fontWeight: 500,
             }}
           >
             <span>{accentLabel}</span>
@@ -172,8 +191,9 @@ export function DocumentSheet({ doc }: { doc: Sheet }) {
       </div>
 
       {/* closing note + terms: anchored just above the footer rule and growing upward, so long terms never touch the footer */}
-      {(doc.thankYou || termLines.length > 0 || validDays !== null || bankLines.length > 0) && (
-        <div style={{ position: "absolute", left: 40, right: 40, bottom: SHEET_H - 773 }}>
+      {(doc.thankYou || termLines.length > 0 || validDays !== null || bankLines.length > 0 || showQr) && (
+        <div ref={closingRef} style={{ position: "absolute", left: 40, right: 40, bottom: SHEET_H - 773, display: "flex", alignItems: "flex-end", gap: 16 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           {bankLines.length > 0 && (
             <div style={{ marginBottom: 10 }}>
               <div style={{ fontWeight: 500 }}>Payment details</div>
@@ -190,6 +210,14 @@ export function DocumentSheet({ doc }: { doc: Sheet }) {
           )}
           {doc.thankYou && <div style={{ fontWeight: 500 }}>{doc.thankYou}</div>}
           {validDays !== null && <div style={{ color: C.gray }}>This quotation is valid for {validDays} days from the issue date.</div>}
+        </div>
+        {/* sits beside the text, so it takes no extra height */}
+        {showQr && (
+          <div style={{ width: 92, textAlign: "center", color: C.gray }}>
+            <img src={upiQr} alt="UPI payment QR code" style={{ display: "block", width: 92, height: 92 }} />
+            Scan to pay (UPI)
+          </div>
+        )}
         </div>
       )}
 

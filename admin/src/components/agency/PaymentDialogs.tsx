@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { confirmPayment, createPayment, receiptForInvoice } from "@/config/api/agency.api";
 import { Field, errMsg } from "@/components/agency/common";
 import {
-  formatINR, METHOD_LABEL, nameOf, PAYMENT_TYPE_LABEL, toInputDate,
+  formatINR, METHOD_LABEL, nameOf, PAYMENT_TYPE_LABEL, periodLabel, toInputDate,
   calcTotals, type DocumentRecord, type Payment, type PaymentMethod, type PaymentType, type Project,
 } from "@/types/agency";
 
@@ -23,12 +23,9 @@ export const useRefreshMoney = () => {
 
 export function RequestPaymentDialog({ open, onOpenChange, project }: { open: boolean; onOpenChange: (o: boolean) => void; project: Project }) {
   const refresh = useRefreshMoney();
-  const isSub = project.pricingType === "subscription";
-  const types: PaymentType[] = isSub ? ["subscription"] : ["advance", "partial", "final"];
+  const types: PaymentType[] = ["advance", "partial", "final"];
   const suggest = (t: PaymentType) =>
-    t === "advance" ? project.oneTime?.advanceAmount ?? 0
-    : t === "final" ? project.finance?.remaining ?? 0
-    : t === "subscription" ? project.subscription?.amount ?? 0 : 0;
+    t === "advance" ? project.oneTime?.advanceAmount ?? 0 : t === "final" ? project.finance?.remaining ?? 0 : 0;
 
   const [type, setType] = useState<PaymentType>(types[0]);
   const [amount, setAmount] = useState("");
@@ -37,10 +34,10 @@ export function RequestPaymentDialog({ open, onOpenChange, project }: { open: bo
 
   useEffect(() => {
     if (!open) return;
-    const t = isSub ? "subscription" : (project.finance?.received ?? 0) > 0 || (project.finance?.pendingRequested ?? 0) > 0 ? "final" : "advance";
+    const t = (project.finance?.received ?? 0) > 0 || (project.finance?.pendingRequested ?? 0) > 0 ? "final" : "advance";
     setType(t);
     setAmount(String(suggest(t) || ""));
-    setDue(isSub ? toInputDate(project.subscription?.nextPaymentDate) : "");
+    setDue("");
     setNote("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -58,7 +55,7 @@ export function RequestPaymentDialog({ open, onOpenChange, project }: { open: bo
           <DialogTitle>Request a payment</DialogTitle>
           <DialogDescription>
             {project.name}
-            {!isSub && <> · Remaining {formatINR(project.finance?.remaining)}</>}. This does not count as received yet.
+            {" "}· Remaining {formatINR(project.finance?.remaining)}. This does not count as received yet.
           </DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (Number(amount) > 0) save.mutate(); else toast.error("Enter an amount"); }}>
@@ -105,7 +102,7 @@ export function InvoiceReceiptDialog({ invoice, onOpenChange, onDone }: { invoic
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Generate receipt</DialogTitle>
-          <DialogDescription>{invoice && <>{invoice.number} · {formatINR(calcTotals(invoice).due)}</>}</DialogDescription>
+          <DialogDescription>{invoice && <>{invoice.number} · {invoice.status === "partially_paid" ? "remaining balance" : formatINR(calcTotals(invoice).due)}</>}</DialogDescription>
         </DialogHeader>
         <div className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
@@ -137,13 +134,15 @@ export function ConfirmPaymentDialog({ payment, onOpenChange }: { payment: Payme
   const [method, setMethod] = useState<PaymentMethod | "">("");
   const [reference, setReference] = useState("");
   const [date, setDate] = useState("");
+  const [amount, setAmount] = useState("");
+  const isPeriod = !!payment?.periodStart;
 
   useEffect(() => {
-    if (payment) { setMethod(""); setReference(""); setDate(toInputDate(new Date().toISOString())); }
+    if (payment) { setMethod(""); setReference(""); setDate(toInputDate(new Date().toISOString())); setAmount(String(payment.amount)); }
   }, [payment]);
 
   const save = useMutation({
-    mutationFn: () => confirmPayment(payment!._id, { method: method as PaymentMethod, reference, receivedDate: date || null }),
+    mutationFn: () => confirmPayment(payment!._id, { method: method as PaymentMethod, reference, receivedDate: date || null, ...(isPeriod && { amount: Number(amount) }) }),
     onSuccess: () => { refresh(); toast.success("Payment confirmed", { description: "You can now issue a receipt for it." }); onOpenChange(false); },
     onError: (e) => toast.error(errMsg(e)),
   });
@@ -154,14 +153,19 @@ export function ConfirmPaymentDialog({ payment, onOpenChange }: { payment: Payme
         <DialogHeader>
           <DialogTitle>Confirm payment received</DialogTitle>
           <DialogDescription>
-            {payment && <>{formatINR(payment.amount)} · {PAYMENT_TYPE_LABEL[payment.type]} · {nameOf(payment.project as { name: string })}</>}
+            {payment && <>{formatINR(payment.amount)} · {PAYMENT_TYPE_LABEL[payment.type]} · {nameOf(payment.project as { name: string })}{isPeriod && <> · {periodLabel(payment)}</>}</>}
           </DialogDescription>
         </DialogHeader>
         <div className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
           Only confirm after the money has actually reached your account or hand. This can't be undone.
         </div>
-        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (!method) return toast.error("Select how it was paid"); save.mutate(); }}>
+        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (!method) return toast.error("Select how it was paid"); if (isPeriod && !(Number(amount) > 0 && Number(amount) <= payment!.amount)) return toast.error("Enter an amount up to what is due"); save.mutate(); }}>
+          {isPeriod && (
+            <Field label="Amount received (₹)" required hint="If it is less than the amount due, the rest stays pending for this period.">
+              <Input type="number" min={1} max={payment?.amount} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            </Field>
+          )}
           <Field label="Received via" required>
             <Select value={method} onValueChange={(v) => setMethod(v as PaymentMethod)}>
               <SelectTrigger className="w-full"><SelectValue placeholder="Select method" /></SelectTrigger>

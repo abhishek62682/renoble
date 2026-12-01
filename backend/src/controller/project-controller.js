@@ -5,6 +5,7 @@ import Payment from "../model/payment-model.js";
 import Task from "../model/task-model.js";
 import User from "../model/user-model.js";
 import Document from "../model/document-model.js";
+import { editedSubscription, removeUnpaidPeriods, setStopped, syncSubscription } from "../utils/billing.js";
 import { buildFinance, isOwner, oid, ok, paginationMeta, parsePaging, publicProject } from "../utils/agency.js";
 
 const withFinance = async (projects, req) => {
@@ -40,7 +41,7 @@ export const getProject = async (req, res) => {
   const project = await Project.findById(oid(req.params.id)).populate("client");
   if (!project) throw createHttpError(404, "Project not found.");
   const [payments, documents, tasks] = await Promise.all([
-    isOwner(req) ? Payment.find({ project: project._id }).sort({ createdAt: -1 }) : [],
+    isOwner(req) ? Payment.find({ project: project._id }).sort({ periodStart: -1, createdAt: -1 }) : [],
     isOwner(req) ? Document.find({ project: project._id }).sort({ createdAt: -1 }) : [],
     Task.find({ project: project._id }).populate("assignedTo", "username role").sort({ status: -1, dueDate: 1 }),
   ]);
@@ -53,7 +54,9 @@ export const createProject = async (req, res) => {
   const client = await Client.findById(oid(req.body.client));
   if (!client) throw createHttpError(404, "Client not found.");
   const body = shapePricing(req.body);
+  if (body.pricingType === "subscription") body.subscription = await editedSubscription({}, body.subscription);
   const project = await Project.create({ ...body, createdBy: req.user._id });
+  await syncSubscription(project); // asks for the first period straight away
   // a lead becomes a client once a project exists
   if (client.type === "lead") await Client.updateOne({ _id: client._id }, { type: "client" });
   ok(res, project, "Project created.", 201);
@@ -65,16 +68,19 @@ export const updateProject = async (req, res) => {
   // pricing option cannot be switched once money has been recorded against it
   if (req.body.pricingType !== project.pricingType && (await Payment.exists({ project: project._id, status: "received" })))
     throw createHttpError(409, "Pricing option can't be changed after a payment has been received.");
-  const stoppedAt = project.subscription?.stoppedAt ?? null; // editing the project never restarts a stopped subscription
-  project.set(shapePricing(req.body));
-  if (project.pricingType === "subscription") project.subscription.stoppedAt = stoppedAt;
+  const body = shapePricing(req.body);
+  if (body.pricingType === "subscription") body.subscription = await editedSubscription(project, body.subscription);
+  else if (project.pricingType === "subscription") await removeUnpaidPeriods(project._id);
+  project.set(body);
   await project.save();
+  await syncSubscription(project);
   ok(res, project, "Project updated.");
 };
 
 export const setProjectStatus = async (req, res) => {
   const project = await Project.findByIdAndUpdate(oid(req.params.id), { status: req.body.status }, { new: true });
   if (!project) throw createHttpError(404, "Project not found.");
+  await syncSubscription(project);
   ok(res, project, "Status updated.");
 };
 
@@ -83,8 +89,8 @@ export const setSubscriptionStopped = async (req, res) => {
   const project = await Project.findById(oid(req.params.id));
   if (!project) throw createHttpError(404, "Project not found.");
   if (project.pricingType !== "subscription") throw createHttpError(422, "Only subscription projects can be stopped.");
-  project.subscription.stoppedAt = req.body.stopped ? new Date() : null;
-  await project.save();
+  await setStopped(project, req.body.stopped);
+  await syncSubscription(project);
   ok(res, project, req.body.stopped ? "Subscription stopped." : "Subscription resumed.");
 };
 
@@ -101,7 +107,7 @@ export const deleteProject = async (req, res) => {
 /** Keep exactly one pricing option on the saved document. */
 function shapePricing(body) {
   const out = { ...body };
-  if (out.pricingType === "one_time") out.subscription = { amount: null, advanceAmount: 0, frequency: null, startDate: null, nextPaymentDate: null, stoppedAt: null };
+  if (out.pricingType === "one_time") out.subscription = { amount: null, frequency: null, startDate: null, nextPaymentDate: null, anchorDate: null, billingFrom: null, firstUpfront: false, stoppedAt: null };
   else out.oneTime = { totalPrice: null, advanceAmount: 0 };
   return out;
 }

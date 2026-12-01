@@ -135,6 +135,7 @@ input:focus{
   html, body { height: 1122px !important; overflow: hidden !important; margin: 0 !important; }
   body * { visibility: hidden !important; }
   #print-doc, #print-doc * { visibility: visible !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #print-doc .doc-warning { display: none !important; }
   .doc-scale-wrap, .doc-scale-inner { transform: none !important; width: auto !important; height: auto !important; }
   #print-doc { position: fixed !important; left: 0; top: 0; width: 595px !important; height: 842px !important; transform: scale(1.332); transform-origin: top left; box-shadow: none !important; }
 }

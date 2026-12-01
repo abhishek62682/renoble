@@ -3,7 +3,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DocumentSheet } from "@/components/documents/DocumentSheet";
 import { ScaledSheet } from "@/components/documents/ScaledSheet";
 import { ChevronDown } from "lucide-react";
-import { useBrand } from "@/config/useBrand";
 
 const GRID = "https://cdn.cosmofeed.com/assets/images/patterns/grid-pattern.png";
 const DEVICES = { desktop: "100%", tablet: "560px", mobile: "340px" } as const;
@@ -12,11 +11,10 @@ type Device = keyof typeof DEVICES;
 /** Dark grid panel with a browser-window frame around the live document. */
 export function PreviewPanel({ doc, url, className = "" }: { doc: ComponentProps<typeof DocumentSheet>["doc"]; url: string; className?: string }) {
   const [device, setDevice] = useState<Device>("desktop");
-  const { panelColor } = useBrand();
   return (
     <section
       className={`flex h-full min-w-0 flex-col overflow-hidden bg-[#1a1a1a] px-5 py-6 sm:px-10 lg:px-16 ${className}`}
-      style={{ backgroundImage: `url(${GRID})`, backgroundColor: panelColor }}
+      style={{ backgroundImage: `url(${GRID})` }}
     >
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-semibold text-white">Preview</h2>

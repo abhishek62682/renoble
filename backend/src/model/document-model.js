@@ -42,6 +42,7 @@ const documentSchema = new Schema(
       branch: { type: String, default: "" },
       upi: { type: String, default: "" },
     },
+    showQr: { type: Boolean, default: false }, // invoices: print the UPI QR code
     thankYou: { type: String, default: "" },
     terms: { type: String, default: "" },
     // Receipts only: snapshot of the confirmed payment

@@ -13,36 +13,46 @@
     });
   }
 
-  function isLocalDevHost() {
-    var h = window.location.hostname;
-    return h === "localhost" || h === "127.0.0.1" || h === "";
+  // India has one time zone, reported under either of these names.
+  function isIndiaTimeZone() {
+    try {
+      var zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      return zone === "Asia/Kolkata" || zone === "Asia/Calcutta";
+    } catch (e) {
+      return false;
+    }
   }
 
-  function init() {
-    if (!document.querySelector("[data-pricing]")) return;
-
-    // /api/geo only exists on the deployed Cloudflare Worker, not under a
-    // local dev server (Live Server, etc). Skip the request there instead of
-    // letting it fail with a 404 on every load; the page already defaults to
-    // USD pricing with no JS involved.
-    if (isLocalDevHost()) return;
-
-    // Currency is decided only by the visitor's IP-based country (via /api/geo,
-    // which reflects the real connecting IP/VPN exit location on Cloudflare).
-    // There is no timezone-based fallback: a VPN changes the IP, not the
-    // device's system timezone, so guessing from timezone would ignore the
-    // VPN entirely and show the wrong currency. If the check fails, the page
-    // simply keeps its default USD pricing.
-    fetch("/api/geo", { cache: "no-store" })
+  // The country by IP address, if the server offers it at /api/geo; otherwise null.
+  function countryFromServer() {
+    var h = window.location.hostname;
+    if (h === "localhost" || h === "127.0.0.1" || h === "") return Promise.resolve(null);
+    return fetch("/api/geo", { cache: "no-store" })
       .then(function (res) {
         return res.ok ? res.json() : null;
       })
       .then(function (data) {
-        if (data && data.country === "IN") {
-          applyInr();
-        }
+        return (data && data.country) || null;
       })
-      .catch(function () {});
+      .catch(function () {
+        return null;
+      });
+  }
+
+  // Visitors in India see rupees, everyone else the default dollar prices.
+  function init() {
+    if (!document.querySelector("[data-pricing]")) return;
+
+    // add ?currency=inr or ?currency=usd to the address to check either price list
+    var forced = /[?&]currency=(inr|usd)\b/i.exec(window.location.search);
+    if (forced) {
+      if (forced[1].toLowerCase() === "inr") applyInr();
+      return;
+    }
+
+    countryFromServer().then(function (country) {
+      if (country ? country === "IN" : isIndiaTimeZone()) applyInr();
+    });
   }
 
   if (document.readyState === "loading") {

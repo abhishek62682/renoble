@@ -9,6 +9,7 @@ import * as docs from "../controller/document-controller.js";
 import * as reports from "../controller/report-controller.js";
 import * as settings from "../controller/settings-controller.js";
 import * as team from "../controller/team-controller.js";
+import * as sessions from "../controller/session-controller.js";
 
 const router = express.Router();
 const OWNER = authorizeRole("OWNER");
@@ -45,7 +46,13 @@ router.delete("/projects/:id", OWNER, projects.deleteProject);
 // Team (owner)
 router.get("/team", OWNER, team.listTeam);
 router.post("/team", OWNER, validate(v.addMemberSchema), team.addMember);
+router.patch("/team/:id/role", OWNER, validate(v.memberRoleSchema), team.changeRole);
 router.delete("/team/:id", OWNER, team.removeMember);
+
+// Signed-in devices (owner)
+router.get("/sessions", OWNER, sessions.listSessions);
+router.delete("/sessions", OWNER, sessions.endOtherSessions);
+router.delete("/sessions/:id", OWNER, sessions.endSession);
 
 // Tasks (both)
 router.get("/tasks", BOTH, projects.listTasks);

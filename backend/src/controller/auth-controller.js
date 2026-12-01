@@ -1,5 +1,7 @@
 import createHttpError from "http-errors";
 import User from "../model/user-model.js";
+import Session from "../model/session-model.js";
+import { startSession } from "../utils/session.js";
 
 // Simple in-memory brute-force guard: 8 failed attempts per email+IP per 15 minutes.
 const attempts = new Map();
@@ -27,7 +29,13 @@ export const login = async (req, res) => {
     throw createHttpError(401, "Invalid email or password.");
   }
   attempts.delete(key);
-  res.json({ success: true, message: "Signed in.", data: { token: user.generateJWT(), role: user.role } });
+  res.json({ success: true, message: "Signed in.", data: { token: user.generateJWT((await startSession(req, user))._id), role: user.role } });
+};
+
+// POST /api/auth/logout — ends this device's session
+export const logout = async (req, res) => {
+  await Session.deleteOne({ _id: req.sessionId });
+  res.json({ success: true, message: "Signed out.", data: null });
 };
 
 // GET /api/profile
@@ -41,8 +49,9 @@ export const changePassword = async (req, res) => {
   const { currentPassword, newPassword } = req.body ?? {};
   if (typeof newPassword !== "string" || newPassword.length < 8) throw createHttpError(422, "New password must be at least 8 characters.");
   const user = await User.findById(req.user._id).select("+password");
-  if (!(await user.comparePassword(String(currentPassword ?? "")))) throw createHttpError(401, "Current password is incorrect.");
+  if (!(await user.comparePassword(String(currentPassword ?? "")))) throw createHttpError(422, "Current password is incorrect.");
   user.password = newPassword;
   await user.save();
+  await Session.deleteMany({ user: user._id, _id: { $ne: req.sessionId } }); // other devices must use the new password
   res.json({ success: true, message: "Password changed.", data: null });
 };

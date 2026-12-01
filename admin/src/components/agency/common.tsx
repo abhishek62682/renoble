@@ -65,7 +65,7 @@ const STATUS_TONE: Record<string, string> = {
   lead: "violet", client: "green",
   draft: "gray", sent: "blue", approved: "green", rejected: "red", partially_paid: "violet", paid: "green", issued: "green",
   pending: "amber", received: "green",
-  unpaid: "red", partial: "violet", recurring: "blue", due: "amber",
+  unpaid: "red", partial: "violet", recurring: "blue", due: "amber", overdue: "red",
 };
 export const humanize = (s: string) => s.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 

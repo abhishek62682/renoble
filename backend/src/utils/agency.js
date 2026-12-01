@@ -2,6 +2,7 @@ import createHttpError from "http-errors";
 import mongoose from "mongoose";
 import Payment from "../model/payment-model.js";
 import Project from "../model/project-model.js";
+import { monthsIn, today } from "./billing.js";
 
 export const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
@@ -38,12 +39,17 @@ export const buildFinance = (project, payments) => {
     return { agreed, received, pendingRequested, remaining, paymentStatus };
   }
   // subscription: recurring, so "agreed" is the per-cycle amount
+  const open = payments.filter((p) => p.status === "pending");
+  const day = today();
+  const paymentStatus = open.some((p) => p.dueDate && p.dueDate < day)
+    ? "overdue"
+    : open.some((p) => !p.isPeriodCharge && p.periodStart) ? "partial" : open.length ? "due" : "recurring";
   return {
     agreed: round2(project.subscription?.amount || 0),
     received,
     pendingRequested,
     remaining: pendingRequested,
-    paymentStatus: pendingRequested > 0 ? "due" : "recurring",
+    paymentStatus,
   };
 };
 
@@ -56,18 +62,11 @@ export const publicProject = (project, finance, req) => {
   return obj;
 };
 
-export const addCycle = (date, frequency) => {
-  const d = new Date(date);
-  const months = frequency === "yearly" ? 12 : frequency === "quarterly" ? 3 : 1;
-  d.setMonth(d.getMonth() + months);
-  return d;
-};
-
 /** Cross-project money totals used by dashboard and reports. */
 export const financeTotals = async () => {
   const [projects, payments] = await Promise.all([
     Project.find({ status: { $ne: "cancelled" } }).select("pricingType oneTime subscription"),
-    Payment.find({ status: { $in: ["received", "pending"] } }).select("project amount status"),
+    Payment.find({ status: { $in: ["received", "pending"] } }).select("project amount status dueDate periodStart isPeriodCharge"),
   ]);
   const byProject = new Map();
   for (const p of payments) {
@@ -85,7 +84,7 @@ export const financeTotals = async () => {
       projectValue += f.agreed;
       pendingAmount += f.remaining;
     } else {
-      const div = pr.subscription?.frequency === "yearly" ? 12 : pr.subscription?.frequency === "quarterly" ? 3 : 1;
+      const div = monthsIn(pr.subscription?.frequency);
       if (!pr.subscription?.stoppedAt) recurringPerMonth += f.agreed / div; // stopped subscriptions bring no more money
       pendingAmount += f.pendingRequested; // but what was already requested is still owed
     }

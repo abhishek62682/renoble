@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, LoaderCircle } from "lucide-react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { BackButton } from "@/components/agency/BackButton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -20,14 +21,16 @@ type Form = {
   client: string; name: string; businessName: string; services: string[]; description: string; status: ProjectInput["status"];
   startDate: string; deadline: string; pricingType: PricingType;
   totalPrice: string; advanceAmount: string;
-  subAmount: string; subAdvance: string; frequency: string; subStart: string; nextPayment: string;
+  subAmount: string; frequency: string; subStart: string;
 };
 /** No typed project name: it is the business (or the client) plus the services, e.g. "Acme – Website Development". */
 const projectName = (who: string, services: string[]) => [who.trim(), services.join(", ")].filter(Boolean).join(" – ") || "Project";
 
+const CYCLE: Record<string, string> = { monthly: "month", quarterly: "3 months", yearly: "year" };
+
 const EMPTY: Form = {
   client: "", name: "", businessName: "", services: [], description: "", status: "awaiting_approval", startDate: "", deadline: "", pricingType: "one_time",
-  totalPrice: "", advanceAmount: "", subAmount: "", subAdvance: "", frequency: "monthly", subStart: "", nextPayment: "",
+  totalPrice: "", advanceAmount: "", subAmount: "", frequency: "monthly", subStart: "",
 };
 
 export default function ProjectFormPage() {
@@ -55,8 +58,8 @@ export default function ProjectFormPage() {
       client: p.client._id, name: p.name, businessName: p.businessName ?? "", services: p.services ?? [], description: p.description, status: p.status,
       startDate: toInputDate(p.startDate), deadline: toInputDate(p.deadline), pricingType: p.pricingType,
       totalPrice: String(p.oneTime?.totalPrice ?? ""), advanceAmount: String(p.oneTime?.advanceAmount ?? ""),
-      subAmount: String(p.subscription?.amount ?? ""), subAdvance: String(p.subscription?.advanceAmount ?? ""), frequency: p.subscription?.frequency ?? "monthly",
-      subStart: toInputDate(p.subscription?.startDate), nextPayment: toInputDate(p.subscription?.nextPaymentDate),
+      subAmount: String(p.subscription?.amount ?? ""), frequency: p.subscription?.frequency ?? "monthly",
+      subStart: toInputDate(p.subscription?.startDate),
     });
     setLoaded(true);
   }, [existing.data]);
@@ -68,7 +71,7 @@ export default function ProjectFormPage() {
         startDate: form.startDate || null, deadline: form.deadline || null, pricingType: form.pricingType,
         ...(form.pricingType === "one_time"
           ? { oneTime: { totalPrice: Number(form.totalPrice), advanceAmount: Number(form.advanceAmount) || 0 } }
-          : { subscription: { amount: Number(form.subAmount), advanceAmount: Number(form.subAdvance) || 0, frequency: form.frequency, startDate: form.subStart || null, nextPaymentDate: form.nextPayment || null } }),
+          : { subscription: { amount: Number(form.subAmount), frequency: form.frequency, startDate: form.subStart || null } }),
       };
       return editing ? updateProject(id!, body) : createProject(body);
     },
@@ -96,8 +99,7 @@ export default function ProjectFormPage() {
       if (Number(form.advanceAmount) > Number(form.totalPrice)) er["oneTime.advanceAmount"] = "Advance can't exceed the total";
     } else {
       if (!(Number(form.subAmount) > 0)) er["subscription.amount"] = "Enter the recurring amount";
-      if (!form.subStart) er["subscription.startDate"] = "Start date is required";
-      if (!form.nextPayment) er["subscription.nextPaymentDate"] = "Next payment date is required";
+      if (!form.subStart) er["subscription.startDate"] = "Billing start date is required";
     }
     setErrors(er);
     if (Object.keys(er).length === 0) save.mutate();
@@ -105,15 +107,18 @@ export default function ProjectFormPage() {
 
   const remaining = Math.max((Number(form.totalPrice) || 0) - (Number(form.advanceAmount) || 0), 0);
 
+  // the schedule is fixed once money has come in
+  const scheduleLocked = editing && !!existing.data?.payments.some((x) => x.type === "subscription" && x.status === "received");
+
   // when editing, show the form only once the saved values and the client list are ready, so the dropdowns open with their values filled
   if (editing && (!loaded || !clients.data)) return <Skeleton className="h-96 w-full" />;
 
   return (
     <form onSubmit={submit} className="w-full space-y-4">
-      <Link to={editing ? `/dashboard/projects/${id}` : "/dashboard/projects"} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="h-4 w-4" /> Back
-      </Link>
-      <PageHeader title={editing ? "Edit project" : "New project"} />
+      <div className="flex items-center gap-3">
+        <BackButton to={editing ? `/dashboard/projects/${id}` : "/dashboard/projects"} label={editing ? "Back to project" : "Back to projects"} />
+        <PageHeader title={editing ? "Edit project" : "New project"} />
+      </div>
 
       <Card>
         <CardHeader><CardTitle className="text-base">Project details</CardTitle></CardHeader>
@@ -156,7 +161,9 @@ export default function ProjectFormPage() {
           <div className="grid grid-cols-2 gap-2">
             {([["one_time", "One-Time Cost"], ["subscription", "Subscription-Based"]] as const).map(([v, label]) => (
               <button
-                type="button" key={v} onClick={() => set("pricingType", v)} disabled={editing && existing.data?.payments.some((p) => p.status === "received")}
+                type="button" key={v}
+                // a new subscription waits for its first payment
+                onClick={() => setForm((f) => ({ ...f, pricingType: v, status: !editing && v === "subscription" && f.status === "awaiting_approval" ? "awaiting_payment" : f.status }))} disabled={editing && existing.data?.payments.some((p) => p.status === "received")}
                 className={cn("rounded-lg border px-4 py-3 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60",
                   form.pricingType === v ? "border-(--color-blue) bg-(--color-blue)/10 text-(--color-blue)" : "hover:bg-muted")}
               >
@@ -178,15 +185,10 @@ export default function ProjectFormPage() {
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Recurring amount (₹)" required error={errors["subscription.amount"]}>
-                <Input type="number" min={0} value={form.subAmount} onChange={(e) => {
-                  const v = e.target.value;
-                  // the advance follows the recurring amount (one cycle upfront) until it is changed by hand
-                  if (!form.subAdvance || form.subAdvance === form.subAmount) set("subAdvance", v);
-                  set("subAmount", v);
-                }} />
+                <Input type="number" min={0} value={form.subAmount} onChange={(e) => set("subAmount", e.target.value)} />
               </Field>
               <Field label="Billing frequency" required>
-                <Select value={form.frequency} onValueChange={(v) => set("frequency", v)}>
+                <Select value={form.frequency} onValueChange={(v) => set("frequency", v)} disabled={scheduleLocked}>
                   <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="monthly">Monthly</SelectItem>
@@ -195,22 +197,22 @@ export default function ProjectFormPage() {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Advance (₹)" hint="One billing cycle taken upfront to start the project.">
-                <Input type="number" min={0} value={form.subAdvance} onChange={(e) => set("subAdvance", e.target.value)} />
+              <Field label="Billing start date" required error={errors["subscription.startDate"]}
+                hint={scheduleLocked ? "Start date and frequency are fixed after the first payment." : "The first period is paid in advance, due on this day."}>
+                <Input type="date" value={form.subStart} onChange={(e) => set("subStart", e.target.value)} disabled={scheduleLocked} />
               </Field>
-              <div className="hidden sm:block" />
-              <Field label="Subscription start date" required error={errors["subscription.startDate"]}>
-                <Input type="date" value={form.subStart} onChange={(e) => set("subStart", e.target.value)} />
-              </Field>
-              <Field label="Next payment date" required error={errors["subscription.nextPaymentDate"]}>
-                <Input type="date" value={form.nextPayment} onChange={(e) => set("nextPayment", e.target.value)} />
-              </Field>
+              {!editing && Number(form.subAmount) > 0 && form.subStart && (
+                <p className="text-sm text-muted-foreground sm:col-span-2">
+                  <b className="text-foreground">₹{Number(form.subAmount).toLocaleString("en-IN")}</b> is requested for the first period, then every {CYCLE[form.frequency]} on the same day.
+                  {form.subStart < toInputDate(new Date().toISOString()) && " The start date is in the past: once the project is ongoing, each earlier period is added as unpaid."}
+                </p>
+              )}
             </div>
           )}
         </CardContent>
       </Card>
 
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2 border-t pt-4">
         <Button type="button" variant="outline" onClick={() => navigate(-1)}>Cancel</Button>
         <Button type="submit" disabled={save.isPending}>
           {save.isPending && <LoaderCircle className="h-4 w-4 animate-spin" />} {editing ? "Save changes" : "Create project"}

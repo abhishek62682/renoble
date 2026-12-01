@@ -29,7 +29,7 @@ export type Frequency = "monthly" | "quarterly" | "yearly";
 
 export interface ProjectFinance {
   agreed: number; received: number; pendingRequested: number; remaining: number;
-  paymentStatus: "unpaid" | "partial" | "paid" | "recurring" | "due";
+  paymentStatus: "unpaid" | "partial" | "paid" | "recurring" | "due" | "overdue";
 }
 export interface Project {
   _id: string;
@@ -43,7 +43,7 @@ export interface Project {
   deadline: string | null;
   pricingType: PricingType;
   oneTime?: { totalPrice: number | null; advanceAmount: number };
-  subscription?: { amount: number | null; advanceAmount?: number; frequency: Frequency | null; startDate: string | null; nextPaymentDate: string | null; stoppedAt?: string | null };
+  subscription?: { amount: number | null; frequency: Frequency | null; startDate: string | null; nextPaymentDate: string | null; stoppedAt?: string | null };
   finance?: ProjectFinance;
   invoiceParts?: { advance?: string; remaining?: string }; // ids of the 50% / balance invoices already made
   createdAt: string;
@@ -60,6 +60,8 @@ export interface Payment {
   status: "pending" | "received" | "cancelled";
   dueDate: string | null;
   receivedDate: string | null;
+  periodStart?: string | null; // subscription billing period
+  periodEnd?: string | null;
   method: PaymentMethod | null;
   reference: string;
   note: string;
@@ -88,6 +90,7 @@ export interface DocumentRecord {
   thankYou: string;
   terms: string;
   bank?: BankDetails & { show: boolean };
+  showQr?: boolean;
   paymentInfo?: { method?: string; reference?: string; receivedDate?: string };
   createdAt: string;
 }
@@ -101,6 +104,16 @@ export interface Task {
   assignedTo?: { _id: string; username: string; role: "OWNER" | "DESIGNER" } | null; // the team member
   dueDate: string | null;
   status: "pending" | "completed";
+}
+
+export interface DeviceSession {
+  _id: string;
+  user: { _id: string; username: string; email: string; role: "OWNER" | "DESIGNER" };
+  userAgent: string;
+  ip: string;
+  createdAt: string;
+  lastSeenAt: string;
+  current: boolean; // the device you are using now
 }
 
 export interface TeamMember { _id: string; username: string; email: string; role: "OWNER" | "DESIGNER" }
@@ -142,6 +155,13 @@ export const formatDate = (iso?: string | null) => {
   return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }) + ", " + d.getFullYear();
 };
 
+export const periodLabel = (p: Pick<Payment, "periodStart" | "periodEnd">) =>
+  p.periodStart ? `${formatDate(p.periodStart)} to ${formatDate(p.periodEnd)}` : "";
+
+/** A pending request whose due day has passed. */
+export const isOverdue = (p: Pick<Payment, "status" | "dueDate">) =>
+  p.status === "pending" && !!p.dueDate && toInputDate(p.dueDate) < toInputDate(new Date().toISOString());
+
 /** yyyy-mm-dd for <input type="date"> (local day, not UTC-shifted) */
 export const toInputDate = (iso?: string | null) => {
   if (!iso) return "";
@@ -175,7 +195,6 @@ export interface BankDetails { accountName: string; accountNumber: string; ifsc:
 export interface BusinessSettings {
   businessName: string; address: string; phone: string; email: string; website: string;
   bankAccountName: string; bankAccountNumber: string; bankIfsc: string; bankBranch: string; bankUpi: string;
-  panelColor: string; accentColor: string;
   taxPercent: number; invoiceDueDays: number; quotationValidDays: number;
   invoiceThankYou: string; invoiceTerms: string; quotationThankYou: string; quotationTerms: string; quotationSubscriptionTerms: string;
 }

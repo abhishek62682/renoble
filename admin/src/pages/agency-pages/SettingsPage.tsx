@@ -3,15 +3,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getSettings, saveSettings } from "@/config/api/agency.api";
 import { Field, PageHeader, errMsg } from "@/components/agency/common";
-import { DEFAULT_ACCENT, DEFAULT_PANEL } from "@/config/useBrand";
 import type { BusinessSettings } from "@/types/agency";
 import type { ApiAxiosError } from "@/types/error";
+import upiQr from "@/assets/upi-qr.png";
 
 /** One place for your own business details. Every quotation, invoice and receipt picks these up. */
 export default function SettingsPage() {
@@ -24,7 +24,7 @@ export default function SettingsPage() {
 
   const save = useMutation({
     mutationFn: () => saveSettings(form!),
-    onSuccess: (s) => { qc.setQueryData(["settings"], s); toast.success("Settings saved", { description: "New quotations, invoices and receipts will use these details." }); setErrors({}); },
+    onSuccess: (s) => { qc.setQueryData(["settings"], s); toast.success("Settings saved"); setErrors({}); },
     onError: (e: ApiAxiosError) => {
       const fe = e.response?.data?.fieldErrors;
       if (fe) setErrors(Object.fromEntries(Object.entries(fe).map(([k, v]) => [k, v[0]?.message ?? "Invalid"])));
@@ -38,75 +38,60 @@ export default function SettingsPage() {
 
   return (
     <form
-      className="w-full space-y-4"
+      className="mx-auto w-full max-w-3xl space-y-4"
       onSubmit={(e) => { e.preventDefault(); if (form.businessName.trim().length < 2) return setErrors({ businessName: "Business name is required" }); save.mutate(); }}
     >
-      <PageHeader title="Settings" description="Your details are saved once and used on every document." />
+      <PageHeader title="Settings" description="Used on your quotations, invoices and receipts." />
 
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Your business</CardTitle>
-          <CardDescription>Shown in the “From” block and the footer of quotations, invoices and receipts.</CardDescription>
-        </CardHeader>
+        <CardHeader><CardTitle className="text-base">Your business</CardTitle></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          <Field label="Business name" required error={errors.businessName} className="sm:col-span-2">
+          <Field label="Business name" required error={errors.businessName}>
             <Input value={form.businessName} onChange={(e) => set("businessName", e.target.value)} />
           </Field>
           <Field label="Phone" error={errors.phone}><Input value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+91 …" /></Field>
           <Field label="Email" error={errors.email}><Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} /></Field>
-          <Field label="Website" hint="Printed at the bottom-left of every document." error={errors.website}>
+          <Field label="Website" error={errors.website}>
             <Input value={form.website} onChange={(e) => set("website", e.target.value)} placeholder="renoble.agency" />
           </Field>
           <Field label="Address" className="sm:col-span-2" error={errors.address}>
-            <Textarea rows={3} value={form.address} onChange={(e) => set("address", e.target.value)} placeholder={"Street, area\nCity, State – PIN"} />
+            <Textarea rows={2} value={form.address} onChange={(e) => set("address", e.target.value)} placeholder={"Street, area\nCity, State – PIN"} />
           </Field>
         </CardContent>
       </Card>
 
+      <BankCard settings={form} />
+
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Bank details</CardTitle>
-          <CardDescription>Printed at the bottom of every invoice.</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <Field label="Account holder name"><Input value={form.bankAccountName} onChange={(e) => set("bankAccountName", e.target.value)} /></Field>
-          <Field label="Account number"><Input value={form.bankAccountNumber} onChange={(e) => set("bankAccountNumber", e.target.value)} /></Field>
-          <Field label="IFSC code"><Input value={form.bankIfsc} onChange={(e) => set("bankIfsc", e.target.value)} /></Field>
-          <Field label="Branch"><Input value={form.bankBranch} onChange={(e) => set("bankBranch", e.target.value)} /></Field>
-          <Field label="UPI ID" className="sm:col-span-2"><Input value={form.bankUpi} onChange={(e) => set("bankUpi", e.target.value)} /></Field>
+        <CardHeader><CardTitle className="text-base">Document defaults</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="Tax (%)" error={errors.taxPercent}><Input type="number" min={0} max={100} value={form.taxPercent} onChange={(e) => set("taxPercent", num(e.target.value))} /></Field>
+            <Field label="Invoice due (days)" error={errors.invoiceDueDays}><Input type="number" min={0} value={form.invoiceDueDays} onChange={(e) => set("invoiceDueDays", num(e.target.value))} /></Field>
+            <Field label="Quotation valid (days)" error={errors.quotationValidDays}><Input type="number" min={0} value={form.quotationValidDays} onChange={(e) => set("quotationValidDays", num(e.target.value))} /></Field>
+          </div>
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Appearance</CardTitle>
-          <CardDescription>Colours used by the quotation / invoice preview and the documents themselves.</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <ColorField label="Preview panel colour" hint="Background behind the document preview." value={form.panelColor} fallback={DEFAULT_PANEL} error={errors.panelColor} onChange={(v) => set("panelColor", v)} />
-          <ColorField label="Document accent colour" hint="The highlighted total (e.g. “Amount due”) line." value={form.accentColor} fallback={DEFAULT_ACCENT} error={errors.accentColor} onChange={(v) => set("accentColor", v)} />
+        <CardHeader><CardTitle className="text-base">Invoice notes</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+          <Field label="Closing note" error={errors.invoiceThankYou}><Input value={form.invoiceThankYou} onChange={(e) => set("invoiceThankYou", e.target.value)} /></Field>
+          <Field label="Notes & terms" error={errors.invoiceTerms}><Textarea rows={3} value={form.invoiceTerms} onChange={(e) => set("invoiceTerms", e.target.value)} /></Field>
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Defaults for new documents</CardTitle>
-          <CardDescription>You can still change these on any single quotation or invoice.</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-3">
-          <Field label="Tax (%)"><Input type="number" min={0} max={100} value={form.taxPercent} onChange={(e) => set("taxPercent", num(e.target.value))} /></Field>
-          <Field label="Invoice due in (days)"><Input type="number" min={0} value={form.invoiceDueDays} onChange={(e) => set("invoiceDueDays", num(e.target.value))} /></Field>
-          <Field label="Quotation valid for (days)"><Input type="number" min={0} value={form.quotationValidDays} onChange={(e) => set("quotationValidDays", num(e.target.value))} /></Field>
-          <Field label="Invoice closing note" className="sm:col-span-3"><Input value={form.invoiceThankYou} onChange={(e) => set("invoiceThankYou", e.target.value)} /></Field>
-          <Field label="Invoice terms" className="sm:col-span-3"><Textarea rows={2} value={form.invoiceTerms} onChange={(e) => set("invoiceTerms", e.target.value)} /></Field>
-          <Field label="Quotation closing note" className="sm:col-span-3"><Input value={form.quotationThankYou} onChange={(e) => set("quotationThankYou", e.target.value)} /></Field>
-          <Field label="Quotation terms" className="sm:col-span-3"><Textarea rows={2} value={form.quotationTerms} onChange={(e) => set("quotationTerms", e.target.value)} /></Field>
-          <Field label="Quotation terms (subscription projects)" className="sm:col-span-3"><Textarea rows={4} value={form.quotationSubscriptionTerms ?? ""} onChange={(e) => set("quotationSubscriptionTerms", e.target.value)} /></Field>
+        <CardHeader><CardTitle className="text-base">Quotation notes</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+          <Field label="Closing note" error={errors.quotationThankYou}><Input value={form.quotationThankYou} onChange={(e) => set("quotationThankYou", e.target.value)} /></Field>
+          <Field label="Terms (one-time projects)" error={errors.quotationTerms}><Textarea rows={3} value={form.quotationTerms} onChange={(e) => set("quotationTerms", e.target.value)} /></Field>
+          <Field label="Terms (subscription projects)" error={errors.quotationSubscriptionTerms}><Textarea rows={5} value={form.quotationSubscriptionTerms ?? ""} onChange={(e) => set("quotationSubscriptionTerms", e.target.value)} /></Field>
         </CardContent>
       </Card>
 
       <div className="flex justify-end">
-        <Button type="submit" disabled={save.isPending} className="h-11 rounded-full bg-black px-8 text-white hover:bg-black/85">
+        <Button type="submit" disabled={save.isPending}>
           {save.isPending && <LoaderCircle className="h-4 w-4 animate-spin" />} Save settings
         </Button>
       </div>
@@ -114,18 +99,31 @@ export default function SettingsPage() {
   );
 }
 
-function ColorField({ label, hint, value, fallback, error, onChange }: { label: string; hint: string; value: string; fallback: string; error?: string; onChange: (v: string) => void }) {
-  const valid = /^#[0-9a-fA-F]{6}$/.test(value);
+/** Read-only on purpose: payment details can't be changed from the app. */
+function BankCard({ settings: s }: { settings: BusinessSettings }) {
+  const rows = [
+    ["Account holder", s.bankAccountName], ["Account number", s.bankAccountNumber], ["IFSC code", s.bankIfsc],
+    ["Branch", s.bankBranch], ["UPI ID", s.bankUpi],
+  ];
   return (
-    <Field label={label} hint={hint} error={error}>
-      <div className="flex items-center gap-2">
-        <input
-          type="color" aria-label={label} value={valid ? value : fallback} onChange={(e) => onChange(e.target.value)}
-          className="h-10 w-12 cursor-pointer rounded-md border bg-transparent p-1"
-        />
-        <Input value={value} onChange={(e) => onChange(e.target.value)} className="max-w-32 font-mono uppercase" maxLength={7} />
-        <Button type="button" variant="ghost" size="sm" onClick={() => onChange(fallback)}>Reset</Button>
-      </div>
-    </Field>
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Bank details</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+        <dl className="grid flex-1 gap-4 sm:grid-cols-2">
+          {rows.map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-xs text-muted-foreground">{label}</dt>
+              <dd className="break-all text-sm font-medium">{value || "—"}</dd>
+            </div>
+          ))}
+        </dl>
+        <figure className="shrink-0 self-center text-center sm:self-start">
+          <img src={upiQr} alt="UPI payment QR code" className="h-36 w-36 rounded-lg border bg-white" />
+          <figcaption className="mt-1 text-xs text-muted-foreground">Payment QR code</figcaption>
+        </figure>
+      </CardContent>
+    </Card>
   );
 }

@@ -9,7 +9,9 @@ const app = express();
 
 app.use(cors({ origin: config.frontendDomainAdmin, credentials: true }));
 app.use(express.json());
-app.set("trust proxy", true);
+// Only nginx on this server may report the visitor's address. Trusting every proxy would let
+// anyone fake their IP and get around the login attempt limit.
+app.set("trust proxy", "loopback");
 
 app.get("/", (req, res) => res.json({ message: true }));
 app.use("/api/auth", authRouter);

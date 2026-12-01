@@ -4824,6 +4824,11 @@ a {
 .pricing-grid--3 .pricing-card-price { width: 100%; grid-row-gap: 8px; }
 .pricing-grid--3 .price-info .h3 { font-size: 44px; line-height: 1; }
 .pricing-grid--3 .price-info .medium-m { font-size: 16px; }
+/* currency symbol: same size as the amount, sitting on the same baseline */
+.pricing-grid--3 .price-info { align-items: baseline; }
+.pricing-grid--3 .price-info .currency-wrapper,
+.pricing-grid--3 .price-info .duration-wrapper { padding-bottom: 0; }
+.pricing-grid--3 .price-info [data-currency-symbol] { font-size: 44px; line-height: 1; margin-right: 2px; }
 .pricing-grid--3 .pricing-card-price .button { width: 100%; justify-content: center; white-space: nowrap; margin-top: 8px; }
 .pricing-grid--3 .pricing-details { flex-flow: column; flex: 1; }
 @media screen and (min-width: 1100px) {

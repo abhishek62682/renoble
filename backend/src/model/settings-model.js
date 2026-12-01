@@ -15,8 +15,6 @@ const settingsSchema = new Schema(
     bankIfsc: { type: String, trim: true, uppercase: true, default: "" },
     bankBranch: { type: String, trim: true, default: "" },
     bankUpi: { type: String, trim: true, default: "" },
-    panelColor: { type: String, default: "#1a1a1a" }, // background of the preview panel
-    accentColor: { type: String, default: "#7241fa" }, // highlight colour on quotations / invoices / receipts
     taxPercent: { type: Number, min: 0, max: 100, default: 0 },
     invoiceDueDays: { type: Number, min: 0, max: 365, default: 7 },
     quotationValidDays: { type: Number, min: 0, max: 365, default: 15 },

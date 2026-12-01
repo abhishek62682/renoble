@@ -57,6 +57,7 @@ export default function DocumentEditorPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loadedFor, setLoadedFor] = useState("");
   const [showBank, setShowBank] = useState(false);
+  const [showQr, setShowQr] = useState(false);
   const [bank, setBank] = useState<BankDetails>({ accountName: "", accountNumber: "", ifsc: "", branch: "", upi: "" });
   const bankReady = useRef(false);
 
@@ -108,7 +109,7 @@ export default function DocumentEditorPage() {
     const d = existing.data;
     if (!d) return;
     setProjectId(d.project ? idOf(d.project) : ""); setIssueDate(toInputDate(d.issueDate)); setDueDate(toInputDate(d.dueDate));
-    setBilledTo(d.billedTo); setFrom(d.from); setItems(d.items.map((i) => ({ ...i }))); setTaxPercent(d.taxPercent);
+    setBilledTo(d.billedTo); setFrom(d.from); setItems(d.items.map((i) => ({ ...i }))); setTaxPercent(d.taxPercent); setShowQr(!!d.showQr);
     setAdvance(d.advanceReceived); setThankYou(d.thankYou); setTerms(d.terms);
   }, [existing.data]);
 
@@ -149,7 +150,7 @@ export default function DocumentEditorPage() {
   }, [project.data, editing, kind, loadedFor, projectId, paymentId, part]);
 
   const number = existing.data?.number ?? nextNo.data ?? "…";
-  // bank details: start from the saved invoice, else from Settings; editable per invoice, switch hides the block
+  // bank details are read-only: from the saved invoice, else from the stored business details; the switch hides the block
   useEffect(() => {
     if (kind !== "invoice" || bankReady.current || (editing && !existing.data)) return;
     const b0 = existing.data?.bank;
@@ -162,11 +163,10 @@ export default function DocumentEditorPage() {
       bankReady.current = true;
     }
   }, [kind, editing, existing.data, settings.data]);
-  const setBankField = (k: keyof BankDetails, v: string) => setBank((b) => ({ ...b, [k]: v }));
   const bankOut = kind === "invoice" && showBank ? bank : undefined;
-  const doc = useMemo(() => ({ kind: kind as DocKind, number, issueDate, dueDate: dueDate || null, billedTo, from, items, taxPercent, advanceReceived: advance, thankYou, terms, bank: bankOut }), [kind, number, issueDate, dueDate, billedTo, from, items, taxPercent, advance, thankYou, terms, bankOut]);
+  const doc = useMemo(() => ({ kind: kind as DocKind, number, issueDate, dueDate: dueDate || null, billedTo, from, items, taxPercent, advanceReceived: advance, thankYou, terms, bank: bankOut, showQr }), [kind, number, issueDate, dueDate, billedTo, from, items, taxPercent, advance, thankYou, terms, bankOut, showQr]);
   const totals = calcTotals(doc);
-  const payload = (): DocumentInput => ({ issueDate, dueDate: dueDate || null, billedTo, from, items, taxPercent, advanceReceived: advance, thankYou, terms, ...(kind === "invoice" ? { bank: { show: showBank, ...bank } } : {}) });
+  const payload = (): DocumentInput => ({ issueDate, dueDate: dueDate || null, billedTo, from, items, taxPercent, advanceReceived: advance, thankYou, terms, ...(kind === "invoice" ? { bank: { show: showBank }, showQr } : {}) });
   const createExtra = (): { part?: "advance" | "remaining" } => (kind === "invoice" && (part === "advance" || part === "remaining") ? { part } : {});
 
   const save = useMutation({
@@ -340,14 +340,14 @@ export default function DocumentEditorPage() {
                     <Switch checked={showBank} onCheckedChange={setShowBank} />
                   </label>
                   {showBank && (
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <Field label="Account name"><Input className={inp} value={bank.accountName} onChange={(e) => setBankField("accountName", e.target.value)} /></Field>
-                      <Field label="A/c No"><Input className={inp} value={bank.accountNumber} onChange={(e) => setBankField("accountNumber", e.target.value)} /></Field>
-                      <Field label="IFSC"><Input className={inp} value={bank.ifsc} onChange={(e) => setBankField("ifsc", e.target.value)} /></Field>
-                      <Field label="Branch"><Input className={inp} value={bank.branch} onChange={(e) => setBankField("branch", e.target.value)} /></Field>
-                      <Field label="UPI" className="sm:col-span-2"><Input className={inp} value={bank.upi} onChange={(e) => setBankField("upi", e.target.value)} /></Field>
-                    </div>
+                    <p className="whitespace-pre-line text-sm text-muted-foreground">
+                      {[bank.accountName, bank.accountNumber && `A/c ${bank.accountNumber}`, bank.ifsc && `IFSC ${bank.ifsc}`, bank.branch, bank.upi && `UPI ${bank.upi}`].filter(Boolean).join("\n") || "No bank details saved."}
+                    </p>
                   )}
+                  <label className="flex cursor-pointer items-center justify-between gap-3 border-t border-neutral-200 pt-3 font-medium">
+                    Show QR code
+                    <Switch checked={showQr} onCheckedChange={setShowQr} />
+                  </label>
                 </div>
               )}
 

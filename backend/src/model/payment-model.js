@@ -10,6 +10,11 @@ const paymentSchema = new Schema(
     status: { type: String, enum: ["pending", "received", "cancelled"], default: "pending", index: true },
     dueDate: { type: Date, default: null },
     receivedDate: { type: Date, default: null },
+    // Subscription billing period this money is for (null on one-time projects).
+    periodStart: { type: Date, default: null },
+    periodEnd: { type: Date, default: null },
+    isPeriodCharge: { type: Boolean, default: false }, // the period's own charge; balances after part payments are false
+    autoCancelled: { type: Boolean, default: false }, // cancelled by stopping the subscription; resuming restores it
     method: { type: String, enum: ["upi", "bank_transfer", "cash", "cheque", "card", "other", null], default: null },
     reference: { type: String, trim: true, default: "" }, // txn / UTR / cheque no.
     note: { type: String, trim: true, default: "" },
@@ -25,5 +30,8 @@ paymentSchema.index(
   { project: 1, reference: 1 },
   { unique: true, partialFilterExpression: { reference: { $type: "string", $gt: "" } } }
 );
+
+// A period can only be charged once.
+paymentSchema.index({ project: 1, periodStart: 1 }, { unique: true, partialFilterExpression: { isPeriodCharge: true } });
 
 export default model("Payment", paymentSchema);

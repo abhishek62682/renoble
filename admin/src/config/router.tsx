@@ -1,3 +1,4 @@
+import { ErrorScreen } from "@/components/ErrorScreen";
 import { RoleGuard } from "@/components/RoleGuard";
 import { ROLE_GROUPS } from "@/config/roles";
 import AuthLayout from "@/layouts/AuthLayout";
@@ -18,6 +19,7 @@ import TasksPage from "@/pages/agency-pages/TasksPage";
 import OverviewPage from "@/pages/agency-pages/OverviewPage";
 import ReportsPage from "@/pages/agency-pages/ReportsPage";
 import SettingsPage from "@/pages/agency-pages/SettingsPage";
+import SessionsPage from "@/pages/agency-pages/SessionsPage";
 import { createBrowserRouter, Navigate } from "react-router-dom";
 
 // helpers keep the agency routes short: [path, element] pairs wrapped in the right role guard
@@ -29,7 +31,7 @@ const guarded = (roles: typeof ROLE_GROUPS.ALL | typeof ROLE_GROUPS.OWNER, route
 const ownerRoutes = (r: [string, React.ReactElement][]) => guarded(ROLE_GROUPS.OWNER, r);
 const allRoutes = (r: [string, React.ReactElement][]) => guarded(ROLE_GROUPS.ALL, r);
 
-const router = createBrowserRouter([
+const router = createBrowserRouter([{ errorElement: <ErrorScreen />, children: [
   {
     path: "/",
     element: <Navigate to="/dashboard/home" />,
@@ -77,6 +79,7 @@ const router = createBrowserRouter([
         ["receipts/:id", <ReceiptViewPage />],
         ["reports", <ReportsPage />],
         ["settings", <SettingsPage />],
+        ["sessions", <SessionsPage />],
       ]),
       // owner + designer
       ...allRoutes([
@@ -87,6 +90,8 @@ const router = createBrowserRouter([
 
     ],
   },
-]);
+  // unknown addresses go to the dashboard (or the login page when signed out)
+  { path: "*", element: <Navigate to="/" replace /> },
+] }]);
 
 export default router;

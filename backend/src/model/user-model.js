@@ -2,6 +2,7 @@ import { Schema, model } from "mongoose";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { config } from "../config/config.js";
+import { SESSION_DAYS } from "../utils/session.js";
 
 const userSchema = new Schema(
   {
@@ -23,8 +24,8 @@ userSchema.methods.comparePassword = function (candidate) {
   return bcrypt.compare(candidate, this.password);
 };
 
-userSchema.methods.generateJWT = function () {
-  return jwt.sign({ sub: this._id, email: this.email, role: this.role }, config.jwtSecret, { expiresIn: "7d" });
+userSchema.methods.generateJWT = function (sessionId) {
+  return jwt.sign({ sub: this._id, sid: sessionId, email: this.email, role: this.role }, config.jwtSecret, { expiresIn: `${SESSION_DAYS}d` });
 };
 
 export default model("User", userSchema);

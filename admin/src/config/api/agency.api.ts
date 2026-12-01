@@ -1,6 +1,6 @@
 import httpClient from "@/config/http/httpClient";
 import type {
-  BankDetails, BusinessSettings, Client, ClientType, DocKind, DocumentRecord, LineItem, Pagination, Party, Payment, PaymentMethod,
+  BusinessSettings, Client, ClientType, DeviceSession, DocKind, DocumentRecord, LineItem, Pagination, Party, Payment, PaymentMethod,
   PaymentType, Project, ProjectStatus, Task, TeamMember,
 } from "@/types/agency";
 
@@ -32,7 +32,7 @@ export interface ProjectInput {
   startDate: string | null; deadline: string | null;
   pricingType: "one_time" | "subscription";
   oneTime?: { totalPrice: number; advanceAmount: number };
-  subscription?: { amount: number; advanceAmount?: number; frequency: string; startDate: string | null; nextPaymentDate: string | null };
+  subscription?: { amount: number; frequency: string; startDate: string | null };
 }
 export const listProjects = (p: { status?: ProjectStatus; client?: string; page?: number; limit?: number }) => get<Project[]>("/projects", p);
 export const getProject = async (id: string) =>
@@ -47,7 +47,7 @@ export const deleteProject = (id: string) => send("delete", `/projects/${id}`);
 export const listPayments = (p: { status?: string; project?: string; page?: number; limit?: number }) => get<Payment[]>("/payments", p);
 export const createPayment = async (b: { project: string; amount: number; type: PaymentType; dueDate: string | null; note: string }) =>
   (await send<Payment>("post", "/payments", b)).data;
-export const confirmPayment = async (id: string, b: { method: PaymentMethod; reference: string; receivedDate: string | null }) =>
+export const confirmPayment = async (id: string, b: { method: PaymentMethod; reference: string; receivedDate: string | null; amount?: number }) =>
   (await send<Payment>("post", `/payments/${id}/confirm`, b)).data;
 export const receiptForInvoice = async (id: string, b?: { method: PaymentMethod; reference: string; receivedDate: string | null }) =>
   (await send<DocumentRecord>("post", `/documents/${id}/receipt`, b ?? {})).data;
@@ -56,7 +56,7 @@ export const removePayment = (id: string) => send("delete", `/payments/${id}`);
 // ── documents ──────────────────────────────────────────────────────────────
 export interface DocumentInput {
   issueDate: string; dueDate: string | null; billedTo: Party; from: Party; items: LineItem[];
-  taxPercent: number; advanceReceived: number; thankYou: string; terms: string; bank?: BankDetails & { show: boolean }; part?: "advance" | "remaining" | null;
+  taxPercent: number; advanceReceived: number; thankYou: string; terms: string; bank?: { show: boolean }; showQr?: boolean; part?: "advance" | "remaining" | null;
 }
 export const listDocuments = (p: { kind?: DocKind; project?: string; page?: number; limit?: number }) => get<DocumentRecord[]>("/documents", p);
 export const getNextNumber = async (kind: "quotation" | "invoice", date: string) =>
@@ -79,8 +79,14 @@ export const updateTask = async (id: string, b: Partial<Pick<Task, "title" | "no
   (await send<Task>("patch", `/tasks/${id}`, b)).data;
 export const listTeam = async () => (await get<TeamMember[]>("/team")).data;
 export const addMember = async (b: { username: string; email: string; password: string }) => (await send<TeamMember>("post", "/team", b)).data;
+export const changeMemberRole = async (id: string, role: TeamMember["role"]) => (await send<TeamMember>("patch", `/team/${id}/role`, { role })).data;
 export const removeMember = (id: string) => send("delete", `/team/${id}`);
 export const deleteTask = (id: string) => send("delete", `/tasks/${id}`);
+
+// ── sessions ───────────────────────────────────────────────────────────────
+export const listSessions = async () => (await get<DeviceSession[]>("/sessions")).data;
+export const endDeviceSession = (id: string) => send("delete", `/sessions/${id}`);
+export const endOtherSessions = () => send("delete", "/sessions");
 
 // ── reports ────────────────────────────────────────────────────────────────
 export interface DashboardData {
