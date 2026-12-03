@@ -10,17 +10,25 @@
     var badge = card.querySelector(".work-cursor");
     if (!media || !badge) return;
 
-    var x = 0, y = 0, toX = 0, toY = 0, frame = null;
+    var x = 0, y = 0, toX = 0, toY = 0, frame = null, last = 0;
 
     function place() {
-      badge.style.transform = "translate3d(" + x + "px," + y + "px,0)";
+      badge.style.translate = x + "px " + y + "px";
     }
-    function follow() {
-      var ease = calm ? 1 : 0.18;
+    function follow(now) {
+      // the same glide on 60Hz and 120Hz screens
+      var dt = last ? Math.min(now - last, 50) : 16.7;
+      last = now;
+      var ease = calm ? 1 : 1 - Math.exp(-dt / 70);
       x += (toX - x) * ease;
       y += (toY - y) * ease;
       place();
-      frame = Math.abs(toX - x) + Math.abs(toY - y) > 0.3 ? requestAnimationFrame(follow) : null;
+      if (Math.abs(toX - x) + Math.abs(toY - y) > 0.1) {
+        frame = requestAnimationFrame(follow);
+      } else {
+        frame = null;
+        last = 0;
+      }
     }
     function aim(e) {
       var box = media.getBoundingClientRect();

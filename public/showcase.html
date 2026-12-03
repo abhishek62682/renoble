@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Design in Motion | Renoble</title>
+    <meta name="description" content="Hero section design ideas from Renoble, shown in motion." />
+    <link href="assets/images/favicons/favicon.png" rel="icon" type="image/png" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link href="assets/css/showcase.css?v=1" rel="stylesheet" />
+
+    <style>
+
+      body {
+        background-color: #000 !important;
+      }
+      .sc-word {
+        color:#fff !important
+      }
+    </style>
+  </head>
+  <body>
+    <header class="sc-nav">
+      <a href="/" aria-label="Renoble home"><img src="assets/images/logos/logo-black.svg" alt="Renoble" width="98" height="28" /></a>
+      <nav>
+        <a class="sc-pill sc-pill--dark" href="/#contact-us">Let's talk</a>
+        <a class="sc-pill" href="/">Back to site</a>
+      </nav>
+    </header>
+
+    <main>
+      <!-- the tall section gives the scroll distance; the stage stays on screen -->
+      <section class="sc-scroll" aria-label="Our work in motion">
+        <div class="sc-stage">
+          <h1 class="sc-title">
+            <span class="sc-word" data-word="a">Design in</span>
+            <span class="sc-word" data-word="b">Motion</span>
+          </h1>
+          <p class="sc-sub">Exploring ideas through<br />daily design practice</p>
+          <canvas class="sc-canvas" aria-hidden="true"></canvas>
+          <p class="sc-note">Hero section ideas we explore as part of our creative process.</p>
+          <a class="sc-more" href="/#works">View all work <span aria-hidden="true">→</span></a>
+          <!-- clickable areas over the final grid -->
+          <ul class="sc-links">
+            <li><a href="/#contact-us" data-name="Get a design like this" data-image="assets/images/hero/hero-01.jpg">Digital studio hero: get a design like this</a></li>
+            <li><a href="/#contact-us" data-name="Get a design like this" data-image="assets/images/hero/hero-02.jpg">Architecture hero: get a design like this</a></li>
+            <li><a href="/#contact-us" data-name="Get a design like this" data-image="assets/images/hero/hero-05.jpg">Business software hero: get a design like this</a></li>
+            <li><a href="/#contact-us" data-name="Get a design like this" data-image="assets/images/hero/hero-03.jpg">Cafe hero: get a design like this</a></li>
+            <li><a href="/#contact-us" data-name="Get a design like this" data-image="assets/images/hero/hero-08.jpg">Solutions hero: get a design like this</a></li>
+            <li><a href="/#contact-us" data-name="Get a design like this" data-image="assets/images/hero/hero-07.jpg">App platform hero: get a design like this</a></li>
+          </ul>
+          <p class="sc-hint" aria-hidden="true">Scroll</p>
+        </div>
+      </section>
+
+      <section class="sc-end">
+        <h2>Your website could be next.</h2>
+        <a class="sc-pill sc-pill--dark" href="/#contact-us">Start a project</a>
+      </section>
+    </main>
+
+    <script src="assets/js/showcase.js?v=4" type="module"></script>
+  </body>
+</html>
