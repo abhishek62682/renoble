@@ -6,6 +6,18 @@
  * Everything is a function of one number, the timeline position t (0 to 14), so it
  * plays forwards and backwards with the scroll bar.
  */
+/* like significo.com: the section is white and flips to black (timed, not tied to the scroll bar) once its top touches the top of the screen, and flips back to white when it leaves */
+const wrap = document.querySelector(".sc-embed");
+function tint() {
+  if (!wrap) return;
+  const box = wrap.getBoundingClientRect();
+  const mid = window.innerHeight / 2;
+  wrap.classList.toggle("is-dark", box.top <= 0 && box.bottom > mid);
+}
+window.addEventListener("scroll", tint, { passive: true });
+window.addEventListener("resize", tint);
+tint();
+
 const DURATION = 14;
 const RATIO = 1.45; // card width / height
 const root = document.documentElement;

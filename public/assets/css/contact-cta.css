@@ -1,0 +1,19 @@
+/* Contact section above the footer: dark rounded card, blurred project backdrop, form on the right, email marquee */
+.cta { position: relative; margin: 10px; border-radius: 32px; overflow: hidden; background: #0c0c0c; color: #fff; font-family: "Inter", system-ui, sans-serif; }
+.cta__bg { position: absolute; inset: 0; background: url("https://framerusercontent.com/images/1sREGvYWbdhqXmijCOMUIsD7A.png") center / cover no-repeat; }
+.cta__inner { position: relative; z-index: 1; max-width: 1160px; margin: 0 auto; padding: 150px 24px 130px; display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: start; }
+.cta__title { margin: 0; font-size: clamp(40px, 5.2vw, 72px); font-weight: 600; letter-spacing: -0.04em; line-height: 1.05; color: #fff; }
+.cta__sub { margin: 28px 0 0; font-size: 16px; color: rgba(255,255,255,0.8); }
+.cta__form { display: flex; flex-direction: column; gap: 22px; max-width: 540px; }
+.cta__field { display: flex; flex-direction: column; gap: 14px; font-size: 17px; }
+.cta__field input, .cta__field textarea { width: 100%; padding: 0 0 12px; border: 0; border-bottom: 1px solid rgba(255,255,255,0.25); border-radius: 0; background: transparent; color: #fff; font: inherit; font-size: 15px; resize: vertical; outline: none; transition: border-color .2s; }
+.cta__field input::placeholder, .cta__field textarea::placeholder { color: rgba(255,255,255,0.6); }
+.cta__field input:focus, .cta__field textarea:focus { border-bottom-color: #fff; }
+.cta__btn { margin-top: 10px; width: 100%; padding: 15px 20px; border: 0; border-radius: 999px; background: #e8e8e8; color: #111; font: inherit; font-size: 15px; cursor: pointer; transition: background .2s, opacity .2s; }
+.cta__btn:hover { background: #fff; }
+.cta__btn:disabled { opacity: .6; cursor: default; }
+.cta__done { color: #fff; }
+.cta__done h3 { margin: 0 0 8px; font-size: 28px; font-weight: 600; }
+.cta__done p { margin: 0; color: rgba(255,255,255,0.8); }
+.cta__fail { color: #ff8f8f; }
+@media (max-width: 860px) { .cta { border-radius: 24px; } .cta__inner { grid-template-columns: 1fr; gap: 40px; padding: 110px 20px 70px; } }

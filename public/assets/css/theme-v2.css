@@ -1,0 +1,115 @@
+/* Light is the default. Dark mode: html[data-theme="dark"]. The cream backdrop is used in light mode too, so the page reads as one surface. */
+.v2-hero { background: #faf8f5; }
+body { background: #faf8f5; }
+[data-theme="dark"] body { background: #111110; }
+
+[data-theme="dark"] .v2-hero { background: #111110; color: #f2f0eb; }
+[data-theme="dark"] .v2-title { color: #f2f0eb; }
+[data-theme="dark"] .v2-sub { color: #a09e98; }
+[data-theme="dark"] .v2-chip { background: #1c1c1a; color: #f2f0eb; }
+[data-theme="dark"] .v2-btn { background: #1c1c1a; color: #f2f0eb; }
+[data-theme="dark"] .v2-btn:hover { background: #262624; color: #f2f0eb; }
+[data-theme="dark"] .v2-btn--dark, [data-theme="dark"] .v2-btn--dark:hover { background: #f2f0eb; color: #111; }
+
+[data-theme="dark"] .svc, [data-theme="dark"] .prc, [data-theme="dark"] .fq { background: #111110; color: #f2f0eb; }
+[data-theme="dark"] .svc__title, [data-theme="dark"] .svc__card h3, [data-theme="dark"] .prc__title, [data-theme="dark"] .fq__title { color: #f2f0eb; }
+[data-theme="dark"] .svc__card p, [data-theme="dark"] .prc__lead, [data-theme="dark"] .prc__desc, [data-theme="dark"] .prc__per, [data-theme="dark"] .fq__item p { color: #a09e98; }
+[data-theme="dark"] .svc__art { filter: brightness(0.82); }
+
+[data-theme="dark"] .prc__card { background: #1a1a18; border-color: #262624; }
+[data-theme="dark"] .prc__card--focus { background: linear-gradient(160deg, #1a1a18 35%, #3b2f33 70%, #3b3670 100%); }
+[data-theme="dark"] .prc__card--focus::after { background: repeating-linear-gradient(115deg, rgba(255,255,255,0.08) 0 2px, transparent 2px 7px); }
+[data-theme="dark"] .prc__name, [data-theme="dark"] .prc__amount, [data-theme="dark"] .prc__list li { color: #f2f0eb; }
+[data-theme="dark"] .prc__desc { border-bottom-color: #2c2c2a; }
+[data-theme="dark"] .prc__card:not(.prc__card--focus) .prc__badge { color: #a09e98; border-color: #3a3a37; }
+[data-theme="dark"] .prc__badge { background: #f2f0eb; color: #111; }
+[data-theme="dark"] .prc__btn { background: #262624; color: #f2f0eb; }
+[data-theme="dark"] .prc__card--focus .prc__btn { background: #f2f0eb; color: #111; }
+
+[data-theme="dark"] .fq__item { background: #1a1a18; }
+[data-theme="dark"] .fq__item:hover, [data-theme="dark"] .fq__item[open] { background: #232321; }
+[data-theme="dark"] .fq__item summary { color: #f2f0eb; }
+[data-theme="dark"] .fq__item summary i::before, [data-theme="dark"] .fq__item summary i::after { background: #f2f0eb; }
+
+[data-theme="dark"] .testimonials { background: #111110; }
+[data-theme="dark"] .testimonials .h2 { color: #f2f0eb; }
+[data-theme="dark"] .testimonials .color-grey-50 { color: #8a8882; }
+
+/* contact section wrapper: no extra space below it */
+.colored-section { padding-top: 0; padding-bottom: 0; }
+
+/* Consistent vertical rhythm: every section is --sec tall above and below its content.
+   Where two sections share a background (they read as one), only the top section's bottom padding is used, so the gap is never doubled. */
+:root { --sec: 200px; }
+@media (max-width: 800px) { :root { --sec: 120px; } }
+.v2-hero { padding-bottom: var(--sec); }
+.abt, .svc, .why, .how, .prc, .fq { padding-top: var(--sec); padding-bottom: var(--sec); }
+.abt, .svc, .why, .fq, .testimonials { padding-top: 0; }
+.prc { padding-top: var(--sec); }
+.testimonials { margin-top: 0; padding-bottom: var(--sec); }
+.why { padding-top: 0; }
+/* "How we work" has its own background, so it keeps space above */
+.how { padding-top: var(--sec); }
+
+
+/* keep the side pills centred on the text, not on the extra space below it */
+@media (min-width: 901px) { .abt__pills { top: var(--abt-hello, 77px); bottom: var(--sec); } }
+
+/* Testimonials: same look as the other sections (serif heading, 1100px content, soft grey cards) */
+.testimonials { background: #faf8f5; }
+.testimonials > .container { max-width: 1100px; padding-left: 24px; padding-right: 24px; }
+.testimonials .heading-wrapper { margin-bottom: 64px; }
+.testimonials .h2 { font-family: "Instrument Serif", Georgia, serif; font-size: clamp(40px, 5.4vw, 72px); font-weight: 400; line-height: 1.02; letter-spacing: -0.02em; color: #1a1a1a; }
+.testimonials .h2 .color-grey-50 { color: inherit; }
+.testimonials-block { background: #f1f0ec; border: 1px solid #ecebe7; border-radius: 20px; }
+.testimonials .company-message { background: #fff; }
+.testimonials .client-name .medium-s, .testimonials .company-message-wrapper .medium-s { color: #8a8985; }
+[data-theme="dark"] .testimonials { background: #111110; }
+[data-theme="dark"] .testimonials .h2 { color: #f2f0eb; }
+[data-theme="dark"] .testimonials-block { background: #1a1a18; border-color: #262624; }
+[data-theme="dark"] .testimonials .company-message { background: #2a2a27; color: #f2f0eb; }
+
+/* Testimonials slider (Swiper) */
+.testimonials .tm-swiper { width: 100%; min-width: 0; max-width: 100%; overflow: hidden; cursor: grab; }
+.testimonials .testimonials-container { display: block; }
+.testimonials .tm-swiper .swiper-wrapper { display: flex; gap: 0; grid-template-columns: none; }
+.testimonials .tm-swiper .swiper-slide { height: auto; box-sizing: border-box; }
+.tm-nav { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 40px; }
+.tm-dots { display: flex; align-items: center; justify-content: center; gap: 8px; width: auto !important; position: static !important; }
+.tm-dots .swiper-pagination-bullet { width: 10px; height: 10px; margin: 0 !important; border-radius: 99px; background: #cdcbc1; opacity: 1; transition: width .35s ease, background .3s; cursor: pointer; }
+.tm-dots .swiper-pagination-bullet-active { width: 30px; background: #1a1a1a; }
+.tm-arrow { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border: 1px solid #cdcbc1; border-radius: 50%; background: #faf8f5; color: #1a1a1a; cursor: pointer; transition: background .2s, color .2s, opacity .2s; }
+.tm-arrow svg { width: 20px; height: 20px; }
+.tm-arrow:hover { background: #1a1a1a; border-color: #1a1a1a; color: #fff; }
+.tm-arrow.swiper-button-disabled { opacity: .4; pointer-events: none; }
+.tm-prev { order: 1; } .tm-dots { order: 2; } .tm-next { order: 3; }
+[data-theme="dark"] .tm-dots .swiper-pagination-bullet { background: #3a3935; }
+[data-theme="dark"] .tm-dots .swiper-pagination-bullet-active { background: #f2f0eb; }
+[data-theme="dark"] .tm-arrow { background: #111110; border-color: #3a3935; color: #f2f0eb; }
+[data-theme="dark"] .tm-arrow:hover { background: #f2f0eb; border-color: #f2f0eb; color: #111; }
+
+/* Testimonial quote cards: one big white card per slide */
+.testimonials .tm-swiper { padding: 20px 0 90px; margin: -20px 0 -50px; }
+.tm-card { margin: 0; display: flex !important; flex-direction: column; justify-content: space-between; min-height: 400px; padding: 56px 60px 52px; border: 1px solid #ecebe7; border-radius: 36px; background: #fff; box-shadow: 0 18px 44px rgba(30,30,25,0.08); text-align: left; }
+.tm-brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 500; letter-spacing: -0.02em; color: #8a8a94; }
+.tm-brand i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: #8a8a94; }
+.tm-brand i::after { content: ""; width: 12px; height: 12px; border-radius: 3px; background: #fff; }
+.tm-quote { max-width: 900px; margin: 44px 0 52px; padding: 0; border: 0; text-align: left; font-family: "Instrument Serif", Georgia, serif; font-size: clamp(24px, 2.7vw, 36px); line-height: 1.32; letter-spacing: -0.015em; color: #1a1a1a; }
+.tm-who { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 18px; text-align: left; }
+.tm-who b { font-weight: 400; color: #1a1a1a; }
+.tm-who span { color: #8a8985; }
+@media (max-width: 700px) { .tm-card { padding: 32px 26px; border-radius: 26px; min-height: 0; } .tm-quote { margin: 28px 0 32px; } }
+[data-theme="dark"] .tm-card { background: #1a1a18; border-color: #262624; box-shadow: 0 24px 60px rgba(0,0,0,0.4); }
+[data-theme="dark"] .tm-quote, [data-theme="dark"] .tm-who b { color: #f2f0eb; }
+[data-theme="dark"] .tm-brand { color: #8f8d87; }
+[data-theme="dark"] .tm-brand i { background: #8f8d87; }
+[data-theme="dark"] .tm-brand i::after { background: #1a1a18; }
+
+.tm-brand--logo img { display: block; height: 40px; width: auto; max-width: 220px; object-fit: contain; }
+/* Space4You's logo is light, so it sits on a dark badge */
+.tm-brand--ondark img { height: 84px; margin: -18px 0 -18px -16px; filter: brightness(0.62) saturate(1.7); }
+/* square logos come with built-in margins, so show them larger and pull the margins in */
+.tm-brand--sq img { height: 84px; margin: -22px 0 -22px -14px; }
+
+
+

@@ -1,0 +1,15 @@
+.fq { background: #faf8f5; color: #1a1a1a; font-family: "Inter", system-ui, sans-serif; padding: 40px 24px 130px; }
+.fq__wrap { max-width: 1100px; margin: 0 auto; }
+.fq__title { margin: 0 0 64px; font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: clamp(40px, 5.4vw, 72px); line-height: 1.02; letter-spacing: -0.02em; color: #1a1a1a; }
+.fq__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+.fq__col { display: flex; flex-direction: column; gap: 14px; }
+.fq__item { border-radius: 14px; background: #f1f0ec; transition: background .2s; }
+.fq__item:hover, .fq__item[open] { background: #ebe9e4; }
+.fq__item summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 28px 32px; cursor: pointer; list-style: none; font-size: 18px; letter-spacing: -0.01em; }
+.fq__item summary::-webkit-details-marker { display: none; }
+.fq__item summary i { position: relative; flex: none; width: 16px; height: 16px; }
+.fq__item summary i::before, .fq__item summary i::after { content: ""; position: absolute; left: 0; top: 7px; width: 16px; height: 1.5px; background: #1a1a1a; transition: transform .25s; }
+.fq__item summary i::after { transform: rotate(90deg); }
+.fq__item[open] summary i::after { transform: rotate(0); }
+.fq__item p { margin: 0; padding: 0 32px 28px; max-width: 560px; font-size: 15px; line-height: 1.7; color: #6b6b6b; }
+@media (max-width: 800px) { .fq { padding: 20px 20px 80px; } .fq__grid { grid-template-columns: 1fr; } .fq__item summary { padding: 22px 22px; font-size: 16px; } .fq__item p { padding: 0 22px 22px; } }

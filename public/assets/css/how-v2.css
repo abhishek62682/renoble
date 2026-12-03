@@ -1,0 +1,27 @@
+.how { background: #f2efe9; color: #1a1a1a; font-family: "Inter", system-ui, sans-serif; padding: 130px 24px; }
+.how__wrap { max-width: 1260px; margin: 0 auto; display: grid; grid-template-columns: 1.1fr 1fr; gap: 80px; align-items: center; }
+.how__chip { display: inline-block; padding: 9px 14px; border-radius: 10px; background: #e6e4de; font-size: 15px; }
+.how__title { margin: 36px 0 0; font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: clamp(40px, 4.6vw, 64px); line-height: 1.08; letter-spacing: -0.02em; color: #1a1a1a; }
+.how__title span { color: #9a9893; }
+.how__sub { max-width: 580px; margin: 40px 0 0; font-size: 17px; line-height: 1.65; color: #6b6b6b; }
+.how__btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 40px; }
+.how__btn { display: inline-flex; align-items: center; height: 52px; padding: 0 24px; border-radius: 12px; background: #e6e4de; color: #1a1a1a; font-size: 17px; text-decoration: none; transition: opacity .2s; }
+.how__btn--dark { background: #1a1a1a; color: #fff; }
+.how__btn:hover { opacity: .85; }
+.how__steps { position: relative; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 56px; }
+.how__curve { position: absolute; left: 16px; top: 33px; width: 35px; height: calc(100% + 56px); color: #d8d5ce; overflow: visible; pointer-events: none; }
+.how__step { position: relative; display: flex; gap: 38px; align-items: flex-start; }
+.how__num { position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: 66px; height: 66px; border-radius: 50%; background: #faf8f5; font-family: "Instrument Serif", Georgia, serif; font-size: 26px; color: #1a1a1a; }
+.how__step h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 4px 0 14px; font-family: "Inter", system-ui, sans-serif; font-size: 24px; font-weight: 400; letter-spacing: -0.03em; color: #1a1a1a; }
+.how__step h3 em { padding: 5px 12px; border-radius: 8px; background: #e6e4de; font-style: normal; font-size: 14px; letter-spacing: 0; }
+.how__step p { max-width: 430px; margin: 0; font-size: 17px; line-height: 1.65; color: #6b6b6b; }
+@media (max-width: 900px) { .how { padding: 80px 20px; } .how__wrap { grid-template-columns: 1fr; gap: 56px; } .how__step { gap: 22px; } .how__curve { left: 11px; } .how__num { width: 56px; height: 56px; } }
+
+[data-theme="dark"] .how { background: #171512; color: #f2f0eb; }
+[data-theme="dark"] .how__chip, [data-theme="dark"] .how__btn, [data-theme="dark"] .how__step h3 em { background: #24211d; color: #f2f0eb; }
+[data-theme="dark"] .how__btn--dark { background: #f2f0eb; color: #111; }
+[data-theme="dark"] .how__title, [data-theme="dark"] .how__step h3 { color: #f2f0eb; }
+[data-theme="dark"] .how__title span { color: #8a8882; }
+[data-theme="dark"] .how__sub, [data-theme="dark"] .how__step p { color: #a09e98; }
+[data-theme="dark"] .how__num { background: #24211d; color: #f2f0eb; }
+[data-theme="dark"] .how__curve { color: #34302a; }

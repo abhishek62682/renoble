@@ -1,0 +1,65 @@
+/* Navbar (announcement strip + light/dark bar). Loads after v2.css and overrides its navbar rules. */
+:root { --nv-bg: #faf8f5; --nv-border: #ecebe7; --nv-text: #1a1a1a; --nv-btn: #fff; --nv-inv-bg: #111; --nv-inv-fg: #fff; --nv-panel: #fff; --nv-hover: #f1f0ec; --nv-ann-bg: #151515; --nv-ann-fg: #fff; --nv-ann-tag-bg: #fff; --nv-ann-tag-fg: #151515; }
+[data-theme="dark"] { --nv-bg: #111110; --nv-border: #262624; --nv-text: #f2f0eb; --nv-btn: #1c1c1a; --nv-inv-bg: #f2f0eb; --nv-inv-fg: #111; --nv-panel: #1c1c1a; --nv-hover: #262624; --nv-ann-bg: #f2f0eb; --nv-ann-fg: #111; --nv-ann-tag-bg: #111; --nv-ann-tag-fg: #fff; }
+
+.v2-nav { height: auto; background: var(--nv-bg); border-bottom: 1px solid var(--nv-border); color: var(--nv-text); transition: background-color .3s, border-color .3s, transform .4s cubic-bezier(.4,0,.2,1); }
+.v2-nav.is-hidden { transform: translateY(-100%); }
+.v2-ann { position: relative; display: flex; align-items: center; justify-content: center; height: 46px; padding: 0 48px; background: var(--nv-ann-bg); color: var(--nv-ann-fg); font-size: 15px; }
+.v2-ann[hidden] { display: none; }
+.v2-ann__link { display: inline-flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; letter-spacing: -0.01em; }
+.v2-ann__tag { border-radius: 6px; background: var(--nv-ann-tag-bg); color: var(--nv-ann-tag-fg); padding: 3px 8px; font-size: 13px; font-weight: 500; }
+.v2-ann__close { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 28px; height: 28px; border: 0; background: none; color: inherit; cursor: pointer; opacity: 0.8; }
+.v2-ann__close:hover { opacity: 1; }
+
+.v2-nav__bar { max-width: 1440px; height: 76px; padding: 0 24px; gap: 24px; }
+.v2-nav__brand { gap: 10px; color: var(--nv-text); }
+.v2-nav__brand img { width: 36px; height: 36px; }
+.v2-nav__name { font-family: "Instrument Serif", Georgia, serif; font-size: 30px; font-weight: 400; line-height: 1; letter-spacing: -0.01em; }
+.v2-nav__menu { flex: 1; display: flex; align-items: center; gap: 24px; }
+.v2-nav__links { display: flex; align-items: center; gap: 34px; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.v2-nav__menu { justify-content: flex-end; }
+.v2-nav__link { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; font: inherit; font-size: 16px; letter-spacing: -0.01em; color: var(--nv-text); cursor: pointer; }
+.v2-nav__link:hover { color: var(--nv-text); opacity: .6; }
+.v2-nav__chev { opacity: .6; transition: transform .2s; }
+.is-open > .v2-dd__btn .v2-nav__chev { transform: rotate(180deg); }
+.v2-nav__actions { display: flex; align-items: center; gap: 10px; }
+
+.v2-dd { position: relative; }
+.v2-dd__panel { position: absolute; top: calc(100% + 18px); left: 50%; min-width: 220px; padding: 8px; border: 1px solid var(--nv-border); border-radius: 14px; background: var(--nv-panel); box-shadow: 0 18px 40px rgba(0,0,0,0.12); opacity: 0; visibility: hidden; transform: translate(-50%, -6px); transition: opacity .2s, transform .2s, visibility .2s; z-index: 5; }
+.v2-dd__panel--right { left: auto; right: 0; min-width: 170px; transform: translateY(-6px); }
+.v2-dd.is-open > .v2-dd__panel { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+.v2-dd.is-open > .v2-dd__panel--right { transform: none; }
+.v2-dd__panel a, .v2-dd__soon { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 8px; font-size: 15px; color: var(--nv-text); text-decoration: none; }
+.v2-dd__panel a:hover { background: var(--nv-hover); }
+.v2-dd__panel a[aria-current] { font-weight: 500; }
+.v2-dd__soon { opacity: .5; cursor: default; }
+.v2-dd__soon em { font-style: normal; font-size: 12px; border: 1px solid var(--nv-border); border-radius: 99px; padding: 1px 8px; }
+
+.v2-nav__lang { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 6px; border: 0; background: none; font: inherit; font-size: 16px; color: var(--nv-text); cursor: pointer; }
+.v2-nav__theme { display: grid; place-items: center; width: 46px; height: 46px; border: 1px solid var(--nv-border); border-radius: 10px; background: var(--nv-btn); color: var(--nv-text); cursor: pointer; }
+.v2-nav__sun { display: none; }
+[data-theme="dark"] .v2-nav__sun { display: block; }
+[data-theme="dark"] .v2-nav__moon { display: none; }
+.v2-nav__btn { display: inline-flex; align-items: center; height: 46px; padding: 0 20px; border: 1px solid var(--nv-border); border-radius: 10px; background: var(--nv-btn); color: var(--nv-text); font-size: 16px; text-decoration: none; transition: opacity .2s; }
+.v2-nav__btn--dark { border-color: var(--nv-inv-bg); background: var(--nv-inv-bg); color: var(--nv-inv-fg); }
+.v2-nav__btn:hover { opacity: .85; }
+.v2-nav__toggle span { background: var(--nv-text); }
+
+.v2-hero { padding-top: 250px; }
+.ann-closed .v2-hero { padding-top: 204px; }
+@media (max-width: 1100px) { .v2-nav__lang span { display: none; } .v2-nav__links { gap: 22px; } }
+@media (max-width: 991px) {
+  .v2-nav__bar { height: 68px; }
+  .v2-nav__menu { position: absolute; top: 100%; left: 0; right: 0; flex: none; flex-direction: column; align-items: stretch; gap: 16px; padding: 12px 20px 22px; background: var(--nv-bg); border-bottom: 1px solid var(--nv-border); }
+  .v2-nav__links { position: static; transform: none; flex-direction: column; align-items: stretch; gap: 4px; margin: 0; }
+  .v2-nav__link { padding: 11px 0; justify-content: space-between; width: 100%; }
+  .v2-dd__panel, .v2-dd__panel--right { position: static; min-width: 0; margin: 0 0 6px; border: 0; box-shadow: none; background: transparent; padding: 0 0 0 10px; display: none; opacity: 1; visibility: visible; transform: none !important; }
+  .v2-dd.is-open > .v2-dd__panel { display: block; }
+  .v2-nav__actions { flex-wrap: wrap; }
+  .v2-nav__actions .v2-dd--lang { order: 3; width: 100%; }
+  .v2-nav__lang span { display: inline; }
+  .v2-nav__btn { flex: 1; justify-content: center; }
+  .v2-hero { padding-top: 200px; }
+  .ann-closed .v2-hero { padding-top: 160px; }
+}
+@media (max-width: 600px) { .v2-ann { font-size: 13px; padding: 0 40px 0 14px; } .v2-ann__tag { font-size: 12px; } }

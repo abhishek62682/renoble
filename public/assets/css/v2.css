@@ -7,9 +7,9 @@
 .v2-nav__bar { position: relative; display: flex; align-items: center; justify-content: space-between; max-width: 1080px; height: 100%; margin: 0 auto; padding: 0 20px; }
 .v2-nav__brand { display: flex; align-items: center; gap: 14px; color: #000; text-decoration: none; }
 .v2-nav__brand img { display: block; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
-.v2-nav__brand > span { display: flex; flex-direction: column; gap: 4px; }
-.v2-nav__name { font-size: 16px; font-weight: 500; line-height: 22.4px; letter-spacing: -0.48px; }
-.v2-nav__sub { font-size: 14px; font-weight: 400; line-height: 21px; letter-spacing: -0.28px; color: #141414; opacity: 0.7; }
+.v2-nav__brand > span { display: flex; flex-direction: column; gap: 2px; }
+.v2-nav__name { font-size: 16px; font-weight: 500; line-height: 18px; letter-spacing: -0.48px; }
+.v2-nav__sub { font-size: 14px; font-weight: 400; line-height: 16px; letter-spacing: -0.28px; color: #141414; opacity: 0.7; }
 .v2-nav__menu { display: flex; align-items: center; gap: 32px; }
 .v2-nav__link { font-size: 16px; font-weight: 400; line-height: 22.4px; letter-spacing: -0.48px; color: #050505; text-decoration: none; transition: opacity 0.2s; }
 .v2-nav__link:hover { color: #050505; opacity: 0.55; }
