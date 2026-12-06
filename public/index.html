@@ -94,7 +94,7 @@
     <link href="assets/css/theme-v2.css?v=34" rel="stylesheet" type="text/css" />
     <link href="assets/css/floating-cta.css" rel="stylesheet" type="text/css" />
     <link href="assets/css/font-v3.css?v=94" rel="stylesheet" type="text/css" />
-      <script>try{if(localStorage.getItem("renoble-theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
+      <script>try{if(localStorage.getItem("renoble-theme")!=="light")document.documentElement.setAttribute("data-theme","dark")}catch(e){document.documentElement.setAttribute("data-theme","dark")}</script>
     <style id="eyes-loader-css">
       html.is-loading, html.is-loading body { overflow: hidden; }
       .eyes-loader { position: fixed; inset: 0; z-index: 2147483600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #0b0b0b; transition: transform .9s cubic-bezier(.76,0,.24,1); will-change: transform; }
