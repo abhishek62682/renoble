@@ -1,8 +1,7 @@
 <!doctype html>
 <html
   
-  data-wf-page="668525e68e9b4ae1b28c2296"
-  data-wf-site="668525e68e9b4ae1b28c228f"
+ 
   lang="en-IN"
 >
   <head>
@@ -58,7 +57,7 @@
       crossorigin="anonymous"
     />
     <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
     
@@ -81,247 +80,276 @@
     />
     <link href="assets/css/navbar.css" rel="stylesheet" type="text/css" />
     <link href="assets/css/works.css?v=6" rel="stylesheet" type="text/css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&display=swap" rel="stylesheet" />
+    <link href="assets/css/v2.css?v=25" rel="stylesheet" type="text/css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link href="assets/css/showcase.css?v=4" rel="stylesheet" type="text/css" />
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&display=swap" rel="stylesheet" />
+    <link href="assets/css/pricing-v2.css?v=3" rel="stylesheet" type="text/css" />
+    <link href="assets/css/why-v2.css?v=3" rel="stylesheet" type="text/css" />
+    <link href="assets/css/footer-v2.css?v=1" rel="stylesheet" type="text/css" />
+    <link href="assets/css/nav-v2.css?v=5" rel="stylesheet" type="text/css" />
+    <link href="assets/css/contact-cta.css?v=4" rel="stylesheet" type="text/css" />
+    <link href="assets/css/theme-v2.css?v=34" rel="stylesheet" type="text/css" />
     <link href="assets/css/floating-cta.css" rel="stylesheet" type="text/css" />
-  <style id="loader-css">
+    <link href="assets/css/font-v3.css?v=94" rel="stylesheet" type="text/css" />
+      <script>try{if(localStorage.getItem("renoble-theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
+    <style id="eyes-loader-css">
       html.is-loading, html.is-loading body { overflow: hidden; }
-      .loader { position: fixed; inset: 0; z-index: 99999; pointer-events: none; }
-      .loader__half { position: absolute; left: 0; right: 0; height: calc(50% + 1px); background: #151515; transition: transform .85s cubic-bezier(.76,0,.24,1); will-change: transform; }
-      .loader__half--top { top: 0; }
-      .loader__half--bottom { bottom: 0; transition-delay: .18s; }
-      .loader.is-done .loader__half--top { transform: translateY(-100%); }
-      .loader.is-done .loader__half--bottom { transform: translateY(100%); }
-      .loader__center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
-      .loader__text { font-family: "Poppins", "Helvetica Neue", Arial, sans-serif; font-weight: 400; font-size: clamp(16px, 2.2vw, 28px); letter-spacing: -0.01em; line-height: 1.25; white-space: nowrap; }
-      /* frame with overflow hidden: letters leave through the top of it */
-      .loader__line { position: relative; display: block; overflow: hidden; }
-      .loader__base, .loader__fill { display: block; padding: .06em 0 .16em; }
-      .loader__base { color: #3d3d3d; }
-      .loader__fill { position: absolute; inset: 0; color: #fff; clip-path: inset(0 100% 0 0); transition: clip-path 1.5s cubic-bezier(.65,0,.35,1); }
-      .loader.is-fill .loader__fill { clip-path: inset(0 0 0 0); }
-      .loader__char {
-        display: inline-block;
-        opacity: 0;
-        filter: blur(10px);
-        transition: transform .6s cubic-bezier(.65,0,.35,1), opacity .6s cubic-bezier(.65,0,.35,1), filter .6s cubic-bezier(.65,0,.35,1);
-        transition-delay: calc(var(--i) * 35ms);
-      }
-      .loader.is-in .loader__char { opacity: 1; filter: blur(0); }
-      .loader.is-out .loader__char { transform: translateY(-125%); }
-            @media (max-width: 767px) { .loader__text { font-size: clamp(26px, 8.4vw, 36px); letter-spacing: -0.02em; } }
-      @media (prefers-reduced-motion: reduce) { .loader__half, .loader__char, .loader__fill { transition: none; } }
+      .eyes-loader { position: fixed; inset: 0; z-index: 2147483600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #0b0b0b; transition: transform .9s cubic-bezier(.76,0,.24,1); will-change: transform; }
+      .eyes-loader.is-done { transform: translateY(-100%); }
+      .eyes-loader__svg { width: 220px; height: auto; overflow: visible; }
+      /* four ovals: they start as two eyes (a pair stacked on each eye) and morph into the logo ring */
+      .eyes-loader__oval { fill: #fff; fill-opacity: 1; stroke: #fff; stroke-width: 3.2; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; transition: transform 1s cubic-bezier(.65,0,.25,1), fill-opacity .7s ease .1s; }
+      .eyes-loader__oval--tl { transform: translate(0px, 24px) rotate(0deg) scale(1.92, 1.36); }
+      .eyes-loader__oval--bl { transform: translate(0px, -24px) rotate(0deg) scale(1.92, 1.36); }
+      .eyes-loader__oval--tr { transform: translate(0px, 24px) rotate(0deg) scale(1.92, 1.36); }
+      .eyes-loader__oval--br { transform: translate(0px, -24px) rotate(0deg) scale(1.92, 1.36); }
+      .eyes-loader.is-morph .eyes-loader__oval { fill-opacity: 0; }
+      .eyes-loader.is-morph .eyes-loader__oval--tl { transform: translate(0, 0) rotate(45deg) scale(1, 1); }
+      .eyes-loader.is-morph .eyes-loader__oval--tr { transform: translate(0, 0) rotate(-45deg) scale(1, 1); }
+      .eyes-loader.is-morph .eyes-loader__oval--bl { transform: translate(0, 0) rotate(-45deg) scale(1, 1); }
+      .eyes-loader.is-morph .eyes-loader__oval--br { transform: translate(0, 0) rotate(45deg) scale(1, 1); }
+      .eyes-loader__eye { transform-box: view-box; animation: eyes-blink 4.2s infinite; }
+      .eyes-loader__eye--l { transform-origin: 74px 70px; } .eyes-loader__eye--r { transform-origin: 126px 70px; }
+      .eyes-loader.is-morph .eyes-loader__eye { animation: none; }
+      .eyes-loader__pupil { fill: #0b0b0b; transition: opacity .25s ease; }
+      .eyes-loader__spark { fill: #fff; transition: opacity .25s ease; }
+      .eyes-loader__name { margin: 0; font-family: "Inter", system-ui, sans-serif; font-size: 22px; font-weight: 500; letter-spacing: -0.02em; color: #fff; opacity: 0; transform: translateY(14px); transition: opacity .6s ease .75s, transform .6s ease .75s; }
+      .eyes-loader.is-morph .eyes-loader__name { opacity: 1; transform: none; }
+      .eyes-loader.is-morph .eyes-loader__pupil, .eyes-loader.is-morph .eyes-loader__spark { opacity: 0; }
+      @keyframes eyes-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.08); } }
+      @media (max-width: 600px) { .eyes-loader__svg { width: 170px; } }
+      @media (prefers-reduced-motion: reduce) { .eyes-loader { transition: opacity .4s; } .eyes-loader.is-done { transform: none; opacity: 0; } .eyes-loader__eye { animation: none; } .eyes-loader__oval { transition: none; } }
     </style>
     <script>document.documentElement.classList.add("is-loading");</script>
-    </head>
+  </head>
   <body>
-    <div class="loader" id="loader" aria-hidden="true">
-      <div class="loader__half loader__half--top"></div>
-      <div class="loader__half loader__half--bottom"></div>
-      <div class="loader__center">
-        <div class="loader__text"><span class="loader__line" data-loader-text="Renoble Agency"></span></div>
-      </div>
+    <div class="eyes-loader" id="eyes-loader" role="status" aria-label="Loading" data-lenis-prevent>
+      <svg class="eyes-loader__svg" viewBox="0 0 200 140" aria-hidden="true">
+        <g class="eyes-loader__eye eyes-loader__eye--l" data-eye="l">
+          <ellipse class="eyes-loader__oval eyes-loader__oval--tl" cx="74" cy="46" rx="13" ry="25"/>
+          <ellipse class="eyes-loader__oval eyes-loader__oval--bl" cx="74" cy="94" rx="13" ry="25"/>
+          <circle class="eyes-loader__pupil" cx="74" cy="70" r="10"/>
+          <circle class="eyes-loader__spark" cx="71" cy="66" r="2.6"/>
+        </g>
+        <g class="eyes-loader__eye eyes-loader__eye--r" data-eye="r">
+          <ellipse class="eyes-loader__oval eyes-loader__oval--tr" cx="126" cy="46" rx="13" ry="25"/>
+          <ellipse class="eyes-loader__oval eyes-loader__oval--br" cx="126" cy="94" rx="13" ry="25"/>
+          <circle class="eyes-loader__pupil" cx="126" cy="70" r="10"/>
+          <circle class="eyes-loader__spark" cx="123" cy="66" r="2.6"/>
+        </g>
+      </svg>
+      <p class="eyes-loader__name" aria-hidden="true">Renoble Agency</p>
     </div>
     <script>
       (function () {
-        var el = document.getElementById("loader");
-        // two stacked layers of the same text: grey base + white fill on top
-        Array.prototype.forEach.call(el.querySelectorAll("[data-loader-text]"), function (line) {
-          var txt = line.getAttribute("data-loader-text");
-          ["loader__base", "loader__fill"].forEach(function (cls) {
-            var layer = document.createElement("span");
-            layer.className = cls;
-            for (var i = 0; i < txt.length; i++) {
-              var c = document.createElement("span");
-              c.className = "loader__char";
-              c.style.setProperty("--i", i);
-              c.textContent = txt[i] === " " ? "\u00a0" : txt[i];
-              layer.appendChild(c);
-            }
-            line.appendChild(layer);
-          });
+        var root = document.documentElement;
+        var loader = document.getElementById("eyes-loader");
+        if (!loader) { root.classList.remove("is-loading"); return; }
+        var svg = loader.querySelector("svg");
+        var eyes = Array.prototype.slice.call(loader.querySelectorAll("[data-eye]")).map(function (g) {
+          return { g: g, base: g.querySelector(".eyes-loader__oval"), pupil: g.querySelector(".eyes-loader__pupil"), spark: g.querySelector(".eyes-loader__spark") };
         });
-
-        var IN_AT = 60;        // chars sharpen into focus from a blur
-        var FILL_AT = 350;    // white fill starts sweeping left to right (stays in place)
-        var OUT_GAP = 800;     // time between is-out and is-done
-        var CLEAN_GAP = 1200;  // time between is-done and removing the loader
-        var MIN_VISIBLE = 2250; // minimum time to let the loader animation play
-        var MAX_WAIT = 6000;    // hard cap in case assets never settle
-
-        setTimeout(function () { el.classList.add("is-in"); }, IN_AT);
-        setTimeout(function () { el.classList.add("is-fill"); }, FILL_AT);
-
-        var startTime = Date.now();
-        var cylinderReady = false;
-        var fontsReady = false;
+        var mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
         var finished = false;
 
+        // the pupils look at the pointer
+        function look() {
+          var k = 200 / svg.getBoundingClientRect().width;      // screen px -> drawing units
+          eyes.forEach(function (e) {
+            var r = e.base.getBoundingClientRect();
+            var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+            var dx = mouse.x - cx, dy = mouse.y - cy;
+            var a = Math.atan2(dy, dx);
+            var d = Math.min(Math.hypot(dx, dy) / 160, 1);
+            var x = Math.cos(a) * 11 * d, y = Math.sin(a) * 19 * d;
+            e.pupil.style.transform = "translate(" + x.toFixed(2) + "px," + y.toFixed(2) + "px)";
+            e.spark.style.transform = "translate(" + x.toFixed(2) + "px," + y.toFixed(2) + "px)";
+          });
+        }
+        window.addEventListener("pointermove", function (ev) { mouse.x = ev.clientX; mouse.y = ev.clientY; look(); });
+        look();
+        // no mouse (phones): the eyes wander on their own
+        if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+          var t = 0;
+          var wander = setInterval(function () {
+            if (finished) return clearInterval(wander);
+            t += 1;
+            mouse.x = window.innerWidth / 2 + Math.cos(t * 1.7) * 160;
+            mouse.y = window.innerHeight / 2 + Math.sin(t * 1.3) * 120;
+            look();
+          }, 650);
+        }
+
+        var start = Date.now(), MIN = 2200, MAX = 6500, pageReady = false, fontsReady = false;
         function finish() {
           if (finished) return;
           finished = true;
-          el.classList.add("is-out");
-          setTimeout(function () {
-            el.classList.add("is-done");
-          }, OUT_GAP);
-          setTimeout(function () {
-            document.documentElement.classList.remove("is-loading");
-            el.remove();
-          }, OUT_GAP + CLEAN_GAP);
+          loader.classList.add("is-morph");                                          // eyes morph into the logo
+          setTimeout(function () { loader.classList.add("is-done"); }, 2500);        // hold the logo and name, then the screen slides up
+          setTimeout(function () { root.classList.remove("is-loading"); loader.remove(); }, 3600);
         }
-
-        function maybeFinish() {
-          if (!cylinderReady || !fontsReady) return;
-          var elapsed = Date.now() - startTime;
-          setTimeout(finish, Math.max(0, MIN_VISIBLE - elapsed));
+        function maybe() {
+          if (!pageReady || !fontsReady) return;
+          setTimeout(finish, Math.max(0, MIN - (Date.now() - start)));
         }
-
-        window.addEventListener(
-          "hero-cylinder:ready",
-          function () { cylinderReady = true; maybeFinish(); },
-          { once: true }
-        );
-
-        if (document.fonts && document.fonts.ready) {
-          document.fonts.ready.then(function () {
-            fontsReady = true;
-            maybeFinish();
-          });
-        } else {
-          fontsReady = true;
-        }
-
-        setTimeout(function () {
-          cylinderReady = true;
-          fontsReady = true;
-          finish();
-        }, MAX_WAIT);
+        if (document.readyState === "complete") pageReady = true;
+        else window.addEventListener("load", function () { pageReady = true; maybe(); });
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fontsReady = true; maybe(); });
+        else fontsReady = true;
+        maybe();
+        setTimeout(finish, MAX);
       })();
     </script>
-    <header class="site-nav" data-site-nav>
-      <div class="site-nav__frame">
-        <div class="site-nav__bar">
-          <a class="site-nav__brand  "  href="#" aria-label="Renoble home">
-
-            <img class="site-nav__logo" src="./assets/images/logos/logo-white-navbar.png" alt="">
-            <!-- <img
-              class="site-nav__logo"
-              src="assets/images/logos/logo-white.svg"
-              alt="Renoble"
-              width="95"
-              height="23"
-            /> -->
-
-            <span class="site-nav__label">
-              Renoble
-            </span>
-          </a>
-
-          <nav class="site-nav__menu" id="site-nav-menu" aria-label="Primary">
-            <ul class="site-nav__links">
-              <li>
-                <a class="site-nav__link" href="#services"
-                  ><span class="site-nav__roll"
-                    ><span>Services</span
-                    ><span aria-hidden="true">Services</span></span
-                  ></a
-                >
-              </li>
-              <li>
-                <a class="site-nav__link" href="#works"
-                  ><span class="site-nav__roll"
-                    ><span>Works</span
-                    ><span aria-hidden="true">Works</span></span
-                  ></a
-                >
-              </li>
-              <li>
-                <a class="site-nav__link" href="#pricing"
-                  ><span class="site-nav__roll"
-                    ><span>Pricing</span
-                    ><span aria-hidden="true">Pricing</span></span
-                  ></a
-                >
-              </li>
-              <li>
-                <a class="site-nav__link" href="#testimonials"
-                  ><span class="site-nav__roll"
-                    ><span>Testimonials</span
-                    ><span aria-hidden="true">Testimonials</span></span
-                  ></a
-                >
-              </li>
-            </ul>
-            <a
-              class="site-nav__cta site-nav__cta--panel"
-              href="#contact-us"
-              ><span class="site-nav__roll"
-                ><span>Contact us</span
-                ><span aria-hidden="true">Contact us</span></span
-              ></a
-            >
-          </nav>
-
-          <a
-            class="site-nav__cta site-nav__cta--desk"
-            href="#contact-us"
-            ><span class="site-nav__roll"
-              ><span>Contact us</span
-              ><span aria-hidden="true">Contact us</span></span
-            ></a
-          >
-
-          <button
-            class="site-nav__toggle"
-            type="button"
-            aria-expanded="false"
-            aria-controls="site-nav-menu"
-            aria-label="Open menu"
-          >
-            <i class="ri-menu-2-line" aria-hidden="true"></i>
-          </button>
-        </div>
+    <header class="v2-nav" id="v2-nav">
+      <div class="v2-ann" id="v2-ann">
+        <a class="v2-ann__link" href="#pricing"><span>Custom websites on a monthly plan<span class="v2-ann__more">, no big upfront cost</span></span></a>
+        <button class="v2-ann__close" type="button" aria-label="Close announcement"><i class="ri-close-line" aria-hidden="true"></i></button>
+      </div>
+      <div class="v2-nav__bar">
+        <a class="v2-nav__brand" href="#" aria-label="Renoble home">
+          <img class="site-nav__logo" src="assets/images/logos/logo-white-navbar.png" width="32" height="32" alt="" />
+          <span class="site-nav__label">Renoble</span>
+        </a>
+        <button class="v2-nav__toggle" type="button" aria-expanded="false" aria-controls="v2-menu" aria-label="Open menu"><span></span><span></span></button>
+        <nav class="v2-nav__menu" id="v2-menu" data-lenis-prevent aria-label="Primary">
+          <div class="v2-nav__links">
+            <a class="v2-nav__link" href="#about">Company</a>
+            <a class="v2-nav__link" href="#services">Services</a>
+            <a class="v2-nav__link" href="#work">Work</a>
+            <a class="v2-nav__link" href="#pricing">Pricing</a>
+          </div>
+          <div class="v2-nav__actions">
+            <button class="v2-nav__theme" id="v2-theme" type="button" aria-label="Switch to dark mode">
+              <svg class="v2-nav__moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+              <svg class="v2-nav__sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            </button>
+            <a class="v2-nav__btn" href="#contact-us">Contact</a>
+            <a class="v2-nav__btn v2-nav__btn--dark" href="https://cal.com/renoble-agency/30-min-discovery-call?overlayCalendar=true" target="_blank" rel="noopener noreferrer">Book a call</a>
+          </div>
+        </nav>
       </div>
     </header>
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var bar = document.getElementById("v2-ann");
+        var close = bar && bar.querySelector(".v2-ann__close");
+        if (close) close.addEventListener("click", function () { bar.hidden = true; root.classList.add("ann-closed"); });
 
-    <main data-w-id="96ab3e77-762d-0121-3a76-8d68d2b13d62" class="home-hero">
-      <div class="w-layout-blockcontainer container-wide w-container">
-        <div class="home-hero-wrapper">
-          <div class="home-hero-content">
-            <div class="home-hero-offer">
-              <div
-                class="home-hero-offer-text"
-              >
-                <div class="circle-chips">
-                  <div class="circle-shapes">
-                    <div class="circle-main-shape"></div>
-                    <div class="circle-secondary-shape"></div>
-                  </div>
-                  <div class="medium-m">Digital Development Agency</div>
-                </div>
-                <h1 class="h1">
-                  Crafting <span class="h1-highlight">Next-Gen</span> Web Experiences
-                </h1>
-              </div>
-              <div
-                class="home-hero-buttons"
-              >
-                <a
-                  href="https://cal.com/renoble-agency/30-min-discovery-call?overlayCalendar=true"
-                  target="_blank" rel="noopener noreferrer"
-                  class="button primary-black w-inline-block"
-                  ><i class="ri-phone-fill icon-size-20" aria-hidden="true"></i>
-                  <div>Book a Call</div></a
-                ><a
-                  href="#services"
-                  class="button secondary w-inline-block"
-                  ><div>Discover Services</div></a
-                >
-              </div>
+        // light / dark switch, remembered between visits
+        var themeBtn = document.getElementById("v2-theme");
+        function setTheme(t) {
+          if (t === "dark") root.setAttribute("data-theme", "dark"); else root.removeAttribute("data-theme");
+          if (themeBtn) themeBtn.setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode");
+          try { localStorage.setItem("renoble-theme", t); } catch (e) {}
+        }
+        if (themeBtn) {
+          themeBtn.setAttribute("aria-label", root.getAttribute("data-theme") === "dark" ? "Switch to light mode" : "Switch to dark mode");
+          themeBtn.addEventListener("click", function () { setTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark"); });
+        }
+
+        // navbar slides away while scrolling down and slides back in when scrolling up
+        var nav = document.getElementById("v2-nav");
+        var lastY = window.pageYOffset;
+        var ticking = false;
+        function onScroll() {
+          var y = window.pageYOffset;
+          var delta = y - lastY;
+          var menuOpen = nav.classList.contains("is-open") || nav.querySelector(".v2-dd.is-open");
+          if (y < 80 || menuOpen) nav.classList.remove("is-hidden");
+          else if (delta > 6) nav.classList.add("is-hidden");
+          else if (delta < -6) nav.classList.remove("is-hidden");
+          if (Math.abs(delta) > 6) lastY = y;
+          ticking = false;
+        }
+        window.addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+
+        // dropdowns: open on click, close on outside click / Escape
+        var dds = document.querySelectorAll(".v2-dd");
+        function closeAll(except) {
+          Array.prototype.forEach.call(dds, function (d) {
+            if (d !== except) { d.classList.remove("is-open"); d.querySelector(".v2-dd__btn").setAttribute("aria-expanded", "false"); }
+          });
+        }
+        Array.prototype.forEach.call(dds, function (d) {
+          d.querySelector(".v2-dd__btn").addEventListener("click", function (e) {
+            e.stopPropagation();
+            var open = !d.classList.contains("is-open");
+            closeAll(d);
+            d.classList.toggle("is-open", open);
+            this.setAttribute("aria-expanded", String(open));
+          });
+        });
+        document.addEventListener("click", function () { closeAll(); });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeAll(); });
+      })();
+    </script>
+    <script>
+      (function () {
+        var bar = document.getElementById("v2-ann");
+        var btn = bar && bar.querySelector(".v2-ann__close");
+        if (btn) btn.addEventListener("click", function () { bar.hidden = true; document.documentElement.classList.add("ann-closed"); });
+      })();
+    </script>
+    <script>
+      (function () {
+        var nav = document.querySelector(".v2-nav");
+        var toggle = nav.querySelector(".v2-nav__toggle");
+        function setOpen(open) {
+          nav.classList.toggle("is-open", open);
+          toggle.setAttribute("aria-expanded", String(open));
+          toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+        }
+        toggle.addEventListener("click", function () { setOpen(!nav.classList.contains("is-open")); });
+        nav.querySelector(".v2-nav__menu").addEventListener("click", function (e) { if (e.target.closest("a")) setOpen(false); });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape" && nav.classList.contains("is-open")) { setOpen(false); toggle.focus(); } });
+        document.addEventListener("click", function (e) { if (!nav.contains(e.target)) setOpen(false); });
+      })();
+    </script>
+
+    <main class="v2-hero">
+      <div class="v2-hero__inner">
+        <div class="home-hero v3-hero-text">
+          <div class="circle-chips">
+            <div class="circle-shapes">
+              <div class="circle-main-shape"></div>
+              <div class="circle-secondary-shape"></div>
             </div>
+            <div class="medium-m">Digital Development Agency</div>
           </div>
-          <div
-            id="hero-cylinder"
-            class="hero-cylinder"
-          ></div>
+          <h1 class="h1">
+            Crafting <span class="h1-highlight">Next-Gen</span> Web Experiences
+          </h1>
+        </div>
+        <p class="v2-sub">Helping businesses stand out in crowded markets through thoughtful website design and development</p>
+        <div class="v2-actions">
+          <a class="v2-btn v2-btn--dark" href="https://cal.com/renoble-agency/30-min-discovery-call?overlayCalendar=true" target="_blank" rel="noopener noreferrer"><img class="v2-btn__icon v2-btn__icon--meet" src="assets/images/logos/google-meet.png" width="108" height="89" alt="" />Book a Call</a>
+          <a class="v2-btn" href="#services">Discover Services</a>
+        </div>
+      </div>
+      <div class="v2-gallery" aria-label="Hero section designs">
+        <div class="v2-gallery__track">
+            <figure class="v2-card v2-card--hero"><img src="assets/images/hero/hero-01.jpg" alt="Digital studio website hero design" width="1600" height="1137" /></figure>
+            <figure class="v2-card v2-card--hero"><img src="assets/images/hero/hero-02.jpg" alt="Architecture website hero design" width="1600" height="1137" /></figure>
+            <figure class="v2-card v2-card--hero"><img src="assets/images/hero/hero-03.jpg" alt="Cafe website hero design" width="1600" height="1135" /></figure>
+            <figure class="v2-card v2-card--hero"><img src="assets/images/hero/hero-04.jpg" alt="Technology brand website hero design" width="1600" height="1137" /></figure>
+            <figure class="v2-card v2-card--hero"><img src="assets/images/hero/hero-05.jpg" alt="Business software website hero design" width="1600" height="1137" /></figure>
+            <figure class="v2-card v2-card--hero"><img src="assets/images/hero/hero-06.jpg" alt="Investment platform website hero design" width="1600" height="1137" /></figure>
+            <figure class="v2-card v2-card--hero"><img src="assets/images/hero/hero-07.jpg" alt="App platform website hero design" width="1600" height="1137" /></figure>
+            <figure class="v2-card v2-card--hero"><img src="assets/images/hero/hero-08.jpg" alt="Consulting website hero design" width="1600" height="1137" /></figure>
+            <figure class="v2-card v2-card--hero"><img src="assets/images/hero/hero-09.jpg" alt="Analytics website hero design" width="1600" height="1137" /></figure>
+            <figure aria-hidden="true" class="v2-card v2-card--hero"><img src="assets/images/hero/hero-01.jpg" alt="" width="1600" height="1137" /></figure>
+            <figure aria-hidden="true" class="v2-card v2-card--hero"><img src="assets/images/hero/hero-02.jpg" alt="" width="1600" height="1137" /></figure>
+            <figure aria-hidden="true" class="v2-card v2-card--hero"><img src="assets/images/hero/hero-03.jpg" alt="" width="1600" height="1135" /></figure>
+            <figure aria-hidden="true" class="v2-card v2-card--hero"><img src="assets/images/hero/hero-04.jpg" alt="" width="1600" height="1137" /></figure>
+            <figure aria-hidden="true" class="v2-card v2-card--hero"><img src="assets/images/hero/hero-05.jpg" alt="" width="1600" height="1137" /></figure>
+            <figure aria-hidden="true" class="v2-card v2-card--hero"><img src="assets/images/hero/hero-06.jpg" alt="" width="1600" height="1137" /></figure>
+            <figure aria-hidden="true" class="v2-card v2-card--hero"><img src="assets/images/hero/hero-07.jpg" alt="" width="1600" height="1137" /></figure>
+            <figure aria-hidden="true" class="v2-card v2-card--hero"><img src="assets/images/hero/hero-08.jpg" alt="" width="1600" height="1137" /></figure>
+            <figure aria-hidden="true" class="v2-card v2-card--hero"><img src="assets/images/hero/hero-09.jpg" alt="" width="1600" height="1137" /></figure>
         </div>
       </div>
     </main>
@@ -342,21 +370,28 @@
         </h2>
         <p class="about-note-m" aria-hidden="true">Building brands that grow online.</p>
       </div>
-    </section>
-    <div class="strip" aria-label="What you get with Renoble">
-      <div class="marquee">
-        <div class="marquee__track">
-          <ul class="marquee__list"><li>Custom Design</li><li>Mobile-First</li><li>SEO-Ready</li><li>Fast Loading</li><li>Ongoing Support</li><li>Business-Focused</li><li>Free Consultation</li></ul>
-          <ul class="marquee__list" aria-hidden="true"><li>Custom Design</li><li>Mobile-First</li><li>SEO-Ready</li><li>Fast Loading</li><li>Ongoing Support</li><li>Business-Focused</li><li>Free Consultation</li></ul>
+      <!-- tag strip belongs to About -->
+      <div class="strip" aria-label="What you get with Renoble">
+        <div class="marquee">
+          <div class="marquee__track">
+            <ul class="marquee__list"><li>Custom Design</li><li>Mobile-First</li><li>SEO-Ready</li><li>Fast Loading</li><li>Ongoing Support</li><li>Business-Focused</li><li>Free Consultation</li></ul>
+            <ul class="marquee__list" aria-hidden="true"><li>Custom Design</li><li>Mobile-First</li><li>SEO-Ready</li><li>Fast Loading</li><li>Ongoing Support</li><li>Business-Focused</li><li>Free Consultation</li></ul>
+          </div>
         </div>
       </div>
-    </div>
+    </section>
     <section id="services" class="services">
       <div class="w-layout-blockcontainer container w-container">
         <div class="heading-wrapper">
           <h2 class="h2 section-header">
-            Our Digital <span class="color-grey-50">Services</span>
+            Creative <span class="h2-highlight">Digital Services</span>
           </h2>
+          <div class="heading-text-wrapper">
+            <p class="medium-m">
+              Websites, mobile apps and branding crafted by one team to help your
+              business stand out and grow online.
+            </p>
+          </div>
         </div>
         <div class="contact-block-header">
           <div class="services-wrapper">
@@ -367,6 +402,10 @@
                 ><div class="service-block-content-wrapper">
                   <div class="service-block-content">
                     <h4 class="h4 max-width-200">Custom Website Development</h4>
+                    <div class="svc-more"><div class="svc-more__inner">
+                      <p>Fast, custom-built websites for businesses, designed to earn trust and turn visitors into customers.</p>
+                      <ul><li>Custom design, built from scratch</li><li>Responsive on every device</li><li>SEO set up from day one</li><li>Easy-to-update CMS where needed</li></ul>
+                    </div></div>
                   </div>
                 </div>
                 <div class="service-block-shade"></div>
@@ -382,6 +421,10 @@
                 ><div class="service-block-content-wrapper">
                   <div class="service-block-content">
                     <h4 class="h4 max-width-200">Mobile App Development</h4>
+                    <div class="svc-more"><div class="svc-more__inner">
+                      <p>iOS and Android apps with clean interfaces and solid engineering, from first prototype to launch.</p>
+                      <ul><li>iOS and Android apps</li><li>Clean, simple interfaces</li><li>From first prototype to launch</li><li>Built to grow with your business</li></ul>
+                    </div></div>
                   </div>
                 </div>
                 <div class="service-block-shade"></div>
@@ -397,6 +440,10 @@
                 ><div class="service-block-content-wrapper">
                   <div class="service-block-content">
                     <h4 class="h4 max-width-200">Logo &amp; Branding</h4>
+                    <div class="svc-more"><div class="svc-more__inner">
+                      <p>A logo, colours and type that make your business look as good as the work you do.</p>
+                      <ul><li>Logo with primary and secondary variations</li><li>Brand colours and typography</li><li>Brand guidelines</li><li>Business card and social media assets</li></ul>
+                    </div></div>
                   </div>
                 </div>
                 <div class="service-block-shade"></div>
@@ -411,212 +458,52 @@
         </div>
       </div>
     </section>
-    <section class="benefits">
-      <div class="w-layout-blockcontainer container w-container">
-        <div class="heading-wrapper">
-          <h2 class="h2 section-header">
-            <span class="color-grey-50">Benefits that</span> Drive Success
-          </h2>
-        </div>
-        <div class="benefits-table-wrapper">
-          <div class="benefits-table">
-            <img width="98" height="28"
-              src="assets/images/logos/logo-black.svg"
-              loading="lazy"
-              alt="Renoble"
-              class="benefits-table-logo"
-            />
-            <div class="benefits-table-items">
-              <div class="benefit-item">
-                <div class="benefit-item-icon">
-                  <i class="ri-check-line icon-size-12" aria-hidden="true"></i>
-                </div>
-                <div class="medium-m">Senior Developers</div>
-              </div>
-              <div class="benefit-item">
-                <div class="benefit-item-icon">
-                  <i class="ri-check-line icon-size-12" aria-hidden="true"></i>
-                </div>
-                <div class="medium-m">Innovative Development Practices</div>
-              </div>
-              <div class="benefit-item">
-                <div class="benefit-item-icon">
-                  <i class="ri-check-line icon-size-12" aria-hidden="true"></i>
-                </div>
-                <div class="medium-m">Tailored Development Solutions</div>
-              </div>
-              <div class="benefit-item">
-                <div class="benefit-item-icon">
-                  <i class="ri-check-line icon-size-12" aria-hidden="true"></i>
-                </div>
-                <div class="medium-m">Client-Centric Approach</div>
-              </div>
-              <div class="benefit-item">
-                <div class="benefit-item-icon">
-                  <i class="ri-check-line icon-size-12" aria-hidden="true"></i>
-                </div>
-                <div class="medium-m">Rigorous Testing and Validation</div>
-              </div>
-            </div>
-          </div>
-          <div class="benefits-table">
-            <div class="medium-m">Other Development Agencies</div>
-            <div class="benefits-table-items">
-              <div class="benefit-item">
-                <div class="benefit-item-icon">
-                  <i class="ri-close-line icon-size-12" aria-hidden="true"></i>
-                </div>
-                <div class="medium-m color-grey-50">Junior Developers</div>
-              </div>
-              <div class="benefit-item">
-                <div class="benefit-item-icon">
-                  <i class="ri-close-line icon-size-12" aria-hidden="true"></i>
-                </div>
-                <div class="medium-m color-grey-50">
-                  Outdated Technologies &amp; Approaches
-                </div>
-              </div>
-              <div class="benefit-item">
-                <div class="benefit-item-icon">
-                  <i class="ri-close-line icon-size-12" aria-hidden="true"></i>
-                </div>
-                <div class="medium-m color-grey-50">
-                  Generic Solution or Off-the-Shelf Products
-                </div>
-              </div>
-              <div class="benefit-item">
-                <div class="benefit-item-icon">
-                  <i class="ri-close-line icon-size-12" aria-hidden="true"></i>
-                </div>
-                <div class="medium-m color-grey-50">
-                  Agency-Centric Approach
-                </div>
-              </div>
-              <div class="benefit-item">
-                <div class="benefit-item-icon">
-                  <i class="ri-close-line icon-size-12" aria-hidden="true"></i>
-                </div>
-                <div class="medium-m color-grey-50">
-                  Limited Testing or Inadequate Quality Control
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="tech-stack-columns">
-          <div class="tech-col tech-col--up"><ul class="tech-col__track"><li class="tech-col__item" title="React"><img width="56" height="56" src="assets/images/logos/react.svg" loading="lazy" alt="React" /></li><li class="tech-col__item" title="Next.js"><img width="56" height="56" src="assets/images/logos/nextjs.svg" loading="lazy" alt="Next.js" /></li><li class="tech-col__item" title="Webflow"><img width="56" height="56" src="assets/images/logos/webflow.svg" loading="lazy" alt="Webflow" /></li><li class="tech-col__item" title="Shopify"><img width="56" height="56" src="assets/images/logos/shopify.svg" loading="lazy" alt="Shopify" /></li><li class="tech-col__item" title="JavaScript"><img width="56" height="56" src="assets/images/logos/javascript.svg" loading="lazy" alt="JavaScript" /></li><li class="tech-col__item" title="Node.js"><img width="56" height="56" src="assets/images/logos/nodejs.svg" loading="lazy" alt="Node.js" /></li><li class="tech-col__item" title="TypeScript"><img width="56" height="56" src="assets/images/logos/typescript.svg" loading="lazy" alt="TypeScript" /></li><li class="tech-col__item" title="Tailwind CSS"><img width="56" height="56" src="assets/images/logos/tailwindcss.svg" loading="lazy" alt="Tailwind CSS" /></li><li class="tech-col__item" title="Figma"><img width="56" height="56" src="assets/images/logos/figma.svg" loading="lazy" alt="Figma" /></li><li class="tech-col__item" title="AWS"><img width="56" height="56" src="assets/images/logos/aws.svg" loading="lazy" alt="AWS" /></li><li class="tech-col__item" title="Framer"><img width="56" height="56" src="assets/images/logos/framer.svg" loading="lazy" alt="Framer" /></li><li class="tech-col__item" title="React"><img width="56" height="56" src="assets/images/logos/react.svg" loading="lazy" alt="React" /></li><li class="tech-col__item" title="Next.js"><img width="56" height="56" src="assets/images/logos/nextjs.svg" loading="lazy" alt="Next.js" /></li><li class="tech-col__item" title="Webflow"><img width="56" height="56" src="assets/images/logos/webflow.svg" loading="lazy" alt="Webflow" /></li><li class="tech-col__item" title="Shopify"><img width="56" height="56" src="assets/images/logos/shopify.svg" loading="lazy" alt="Shopify" /></li><li class="tech-col__item" title="JavaScript"><img width="56" height="56" src="assets/images/logos/javascript.svg" loading="lazy" alt="JavaScript" /></li><li class="tech-col__item" title="Node.js"><img width="56" height="56" src="assets/images/logos/nodejs.svg" loading="lazy" alt="Node.js" /></li><li class="tech-col__item" title="TypeScript"><img width="56" height="56" src="assets/images/logos/typescript.svg" loading="lazy" alt="TypeScript" /></li><li class="tech-col__item" title="Tailwind CSS"><img width="56" height="56" src="assets/images/logos/tailwindcss.svg" loading="lazy" alt="Tailwind CSS" /></li><li class="tech-col__item" title="Figma"><img width="56" height="56" src="assets/images/logos/figma.svg" loading="lazy" alt="Figma" /></li><li class="tech-col__item" title="AWS"><img width="56" height="56" src="assets/images/logos/aws.svg" loading="lazy" alt="AWS" /></li><li class="tech-col__item" title="Framer"><img width="56" height="56" src="assets/images/logos/framer.svg" loading="lazy" alt="Framer" /></li></ul></div>
-          <div class="tech-col tech-col--down"><ul class="tech-col__track"><li class="tech-col__item" title="React"><img width="56" height="56" src="assets/images/logos/react.svg" loading="lazy" alt="React" /></li><li class="tech-col__item" title="Next.js"><img width="56" height="56" src="assets/images/logos/nextjs.svg" loading="lazy" alt="Next.js" /></li><li class="tech-col__item" title="Webflow"><img width="56" height="56" src="assets/images/logos/webflow.svg" loading="lazy" alt="Webflow" /></li><li class="tech-col__item" title="Shopify"><img width="56" height="56" src="assets/images/logos/shopify.svg" loading="lazy" alt="Shopify" /></li><li class="tech-col__item" title="JavaScript"><img width="56" height="56" src="assets/images/logos/javascript.svg" loading="lazy" alt="JavaScript" /></li><li class="tech-col__item" title="Node.js"><img width="56" height="56" src="assets/images/logos/nodejs.svg" loading="lazy" alt="Node.js" /></li><li class="tech-col__item" title="TypeScript"><img width="56" height="56" src="assets/images/logos/typescript.svg" loading="lazy" alt="TypeScript" /></li><li class="tech-col__item" title="Tailwind CSS"><img width="56" height="56" src="assets/images/logos/tailwindcss.svg" loading="lazy" alt="Tailwind CSS" /></li><li class="tech-col__item" title="Figma"><img width="56" height="56" src="assets/images/logos/figma.svg" loading="lazy" alt="Figma" /></li><li class="tech-col__item" title="AWS"><img width="56" height="56" src="assets/images/logos/aws.svg" loading="lazy" alt="AWS" /></li><li class="tech-col__item" title="Framer"><img width="56" height="56" src="assets/images/logos/framer.svg" loading="lazy" alt="Framer" /></li><li class="tech-col__item" title="React"><img width="56" height="56" src="assets/images/logos/react.svg" loading="lazy" alt="React" /></li><li class="tech-col__item" title="Next.js"><img width="56" height="56" src="assets/images/logos/nextjs.svg" loading="lazy" alt="Next.js" /></li><li class="tech-col__item" title="Webflow"><img width="56" height="56" src="assets/images/logos/webflow.svg" loading="lazy" alt="Webflow" /></li><li class="tech-col__item" title="Shopify"><img width="56" height="56" src="assets/images/logos/shopify.svg" loading="lazy" alt="Shopify" /></li><li class="tech-col__item" title="JavaScript"><img width="56" height="56" src="assets/images/logos/javascript.svg" loading="lazy" alt="JavaScript" /></li><li class="tech-col__item" title="Node.js"><img width="56" height="56" src="assets/images/logos/nodejs.svg" loading="lazy" alt="Node.js" /></li><li class="tech-col__item" title="TypeScript"><img width="56" height="56" src="assets/images/logos/typescript.svg" loading="lazy" alt="TypeScript" /></li><li class="tech-col__item" title="Tailwind CSS"><img width="56" height="56" src="assets/images/logos/tailwindcss.svg" loading="lazy" alt="Tailwind CSS" /></li><li class="tech-col__item" title="Figma"><img width="56" height="56" src="assets/images/logos/figma.svg" loading="lazy" alt="Figma" /></li><li class="tech-col__item" title="AWS"><img width="56" height="56" src="assets/images/logos/aws.svg" loading="lazy" alt="AWS" /></li><li class="tech-col__item" title="Framer"><img width="56" height="56" src="assets/images/logos/framer.svg" loading="lazy" alt="Framer" /></li></ul></div>
-          <div class="tech-col tech-col--up"><ul class="tech-col__track"><li class="tech-col__item" title="React"><img width="56" height="56" src="assets/images/logos/react.svg" loading="lazy" alt="React" /></li><li class="tech-col__item" title="Next.js"><img width="56" height="56" src="assets/images/logos/nextjs.svg" loading="lazy" alt="Next.js" /></li><li class="tech-col__item" title="Webflow"><img width="56" height="56" src="assets/images/logos/webflow.svg" loading="lazy" alt="Webflow" /></li><li class="tech-col__item" title="Shopify"><img width="56" height="56" src="assets/images/logos/shopify.svg" loading="lazy" alt="Shopify" /></li><li class="tech-col__item" title="JavaScript"><img width="56" height="56" src="assets/images/logos/javascript.svg" loading="lazy" alt="JavaScript" /></li><li class="tech-col__item" title="Node.js"><img width="56" height="56" src="assets/images/logos/nodejs.svg" loading="lazy" alt="Node.js" /></li><li class="tech-col__item" title="TypeScript"><img width="56" height="56" src="assets/images/logos/typescript.svg" loading="lazy" alt="TypeScript" /></li><li class="tech-col__item" title="Tailwind CSS"><img width="56" height="56" src="assets/images/logos/tailwindcss.svg" loading="lazy" alt="Tailwind CSS" /></li><li class="tech-col__item" title="Figma"><img width="56" height="56" src="assets/images/logos/figma.svg" loading="lazy" alt="Figma" /></li><li class="tech-col__item" title="AWS"><img width="56" height="56" src="assets/images/logos/aws.svg" loading="lazy" alt="AWS" /></li><li class="tech-col__item" title="Framer"><img width="56" height="56" src="assets/images/logos/framer.svg" loading="lazy" alt="Framer" /></li><li class="tech-col__item" title="React"><img width="56" height="56" src="assets/images/logos/react.svg" loading="lazy" alt="React" /></li><li class="tech-col__item" title="Next.js"><img width="56" height="56" src="assets/images/logos/nextjs.svg" loading="lazy" alt="Next.js" /></li><li class="tech-col__item" title="Webflow"><img width="56" height="56" src="assets/images/logos/webflow.svg" loading="lazy" alt="Webflow" /></li><li class="tech-col__item" title="Shopify"><img width="56" height="56" src="assets/images/logos/shopify.svg" loading="lazy" alt="Shopify" /></li><li class="tech-col__item" title="JavaScript"><img width="56" height="56" src="assets/images/logos/javascript.svg" loading="lazy" alt="JavaScript" /></li><li class="tech-col__item" title="Node.js"><img width="56" height="56" src="assets/images/logos/nodejs.svg" loading="lazy" alt="Node.js" /></li><li class="tech-col__item" title="TypeScript"><img width="56" height="56" src="assets/images/logos/typescript.svg" loading="lazy" alt="TypeScript" /></li><li class="tech-col__item" title="Tailwind CSS"><img width="56" height="56" src="assets/images/logos/tailwindcss.svg" loading="lazy" alt="Tailwind CSS" /></li><li class="tech-col__item" title="Figma"><img width="56" height="56" src="assets/images/logos/figma.svg" loading="lazy" alt="Figma" /></li><li class="tech-col__item" title="AWS"><img width="56" height="56" src="assets/images/logos/aws.svg" loading="lazy" alt="AWS" /></li><li class="tech-col__item" title="Framer"><img width="56" height="56" src="assets/images/logos/framer.svg" loading="lazy" alt="Framer" /></li></ul></div>
-          <div class="tech-col tech-col--down"><ul class="tech-col__track"><li class="tech-col__item" title="React"><img width="56" height="56" src="assets/images/logos/react.svg" loading="lazy" alt="React" /></li><li class="tech-col__item" title="Next.js"><img width="56" height="56" src="assets/images/logos/nextjs.svg" loading="lazy" alt="Next.js" /></li><li class="tech-col__item" title="Webflow"><img width="56" height="56" src="assets/images/logos/webflow.svg" loading="lazy" alt="Webflow" /></li><li class="tech-col__item" title="Shopify"><img width="56" height="56" src="assets/images/logos/shopify.svg" loading="lazy" alt="Shopify" /></li><li class="tech-col__item" title="JavaScript"><img width="56" height="56" src="assets/images/logos/javascript.svg" loading="lazy" alt="JavaScript" /></li><li class="tech-col__item" title="Node.js"><img width="56" height="56" src="assets/images/logos/nodejs.svg" loading="lazy" alt="Node.js" /></li><li class="tech-col__item" title="TypeScript"><img width="56" height="56" src="assets/images/logos/typescript.svg" loading="lazy" alt="TypeScript" /></li><li class="tech-col__item" title="Tailwind CSS"><img width="56" height="56" src="assets/images/logos/tailwindcss.svg" loading="lazy" alt="Tailwind CSS" /></li><li class="tech-col__item" title="Figma"><img width="56" height="56" src="assets/images/logos/figma.svg" loading="lazy" alt="Figma" /></li><li class="tech-col__item" title="AWS"><img width="56" height="56" src="assets/images/logos/aws.svg" loading="lazy" alt="AWS" /></li><li class="tech-col__item" title="Framer"><img width="56" height="56" src="assets/images/logos/framer.svg" loading="lazy" alt="Framer" /></li><li class="tech-col__item" title="React"><img width="56" height="56" src="assets/images/logos/react.svg" loading="lazy" alt="React" /></li><li class="tech-col__item" title="Next.js"><img width="56" height="56" src="assets/images/logos/nextjs.svg" loading="lazy" alt="Next.js" /></li><li class="tech-col__item" title="Webflow"><img width="56" height="56" src="assets/images/logos/webflow.svg" loading="lazy" alt="Webflow" /></li><li class="tech-col__item" title="Shopify"><img width="56" height="56" src="assets/images/logos/shopify.svg" loading="lazy" alt="Shopify" /></li><li class="tech-col__item" title="JavaScript"><img width="56" height="56" src="assets/images/logos/javascript.svg" loading="lazy" alt="JavaScript" /></li><li class="tech-col__item" title="Node.js"><img width="56" height="56" src="assets/images/logos/nodejs.svg" loading="lazy" alt="Node.js" /></li><li class="tech-col__item" title="TypeScript"><img width="56" height="56" src="assets/images/logos/typescript.svg" loading="lazy" alt="TypeScript" /></li><li class="tech-col__item" title="Tailwind CSS"><img width="56" height="56" src="assets/images/logos/tailwindcss.svg" loading="lazy" alt="Tailwind CSS" /></li><li class="tech-col__item" title="Figma"><img width="56" height="56" src="assets/images/logos/figma.svg" loading="lazy" alt="Figma" /></li><li class="tech-col__item" title="AWS"><img width="56" height="56" src="assets/images/logos/aws.svg" loading="lazy" alt="AWS" /></li><li class="tech-col__item" title="Framer"><img width="56" height="56" src="assets/images/logos/framer.svg" loading="lazy" alt="Framer" /></li></ul></div>
+    <section id="why" class="why" aria-labelledby="why-title">
+      <div class="why__wrap">
+        <h2 class="why__title" id="why-title">Beyond <span class="h2-highlight">Typical Agencies</span></h2>
+        <p class="why__sub">We skip the buzzwords and one-size-fits-all templates to build websites that actually work for your business.</p>
+        <div class="why__grid">
+          <article class="why__card why__card--dark">
+            <div class="why__bg" aria-hidden="true"></div>
+            <div class="why__chips" aria-hidden="true"><div class="why__track"><span>Sell what's trendy</span><span>Unclear timelines</span><span>Hidden costs</span><span>Template work</span><span>Slow replies</span><span>Sell what's trendy</span><span>Unclear timelines</span><span>Hidden costs</span><span>Template work</span><span>Slow replies</span></div></div>
+            <h3 class="why__name">Other agencies</h3>
+            <p class="why__text">Other agencies overwhelm you with buzzwords, take months to deliver, and leave you with a site you can't update.</p>
+          </article>
+          <article class="why__card why__card--warm">
+            <div class="why__bg" aria-hidden="true"></div>
+            <div class="why__chips" aria-hidden="true"><div class="why__track"><span>Built for your goals</span><span>Done with you</span><span>Transparent process</span><span>Real results</span><span>Fixed pricing</span><span>Built for your goals</span><span>Done with you</span><span>Transparent process</span><span>Real results</span><span>Fixed pricing</span></div></div>
+            <h3 class="why__name why__name--serif why__name--logo"><img src="assets/images/logos/logo-white-navbar.png" width="52" height="52" alt="" /><span>Renoble</span></h3>
+            <p class="why__text">At Renoble, we use simple language, deliver results in weeks, and build websites that work for you from day one.</p>
+          </article>
         </div>
       </div>
     </section>
-    <section id="works" class="works">
-      <div class="w-layout-blockcontainer container w-container">
-        <div class="works-head">
-          <span class="works-chip">Selected projects</span>
-          <h2 class="h2 section-header">
-            Websites built on strategy,<br />
-            <span class="color-grey-50">finished with craft.</span>
-          </h2>
+    <div class="sc-embed" id="work">
+      <!-- the tall section gives the scroll distance; the stage stays on screen -->
+      <section class="sc-scroll" aria-label="Our work in motion">
+        <div class="sc-stage">
+          <h1 class="sc-title">
+            <span class="sc-word" data-word="a">Design in</span>
+            <span class="sc-word" data-word="b">Motion</span>
+          </h1>
+          <p class="sc-sub">Exploring ideas through<br />daily design practice</p>
+          <canvas class="sc-canvas" aria-hidden="true"></canvas>
+          <p class="sc-note">Creative, custom-built sites and high-converting landing pages. Never generic templates.</p>
+          <a class="sc-more" href="#contact-us">View all work <i class="ri-arrow-right-line" aria-hidden="true"></i></a>
+          <!-- clickable areas over the final grid -->
+          <ul class="sc-links">
+            <li><a href="#contact-us" data-name="Get a design like this" data-image="assets/images/hero/hero-01.jpg">Digital studio hero: get a design like this</a></li>
+            <li><a href="#contact-us" data-name="Get a design like this" data-image="assets/images/hero/hero-02.jpg">Architecture hero: get a design like this</a></li>
+            <li><a href="#contact-us" data-name="Get a design like this" data-image="assets/images/hero/hero-05.jpg">Business software hero: get a design like this</a></li>
+            <li><a href="#contact-us" data-name="Get a design like this" data-image="assets/images/hero/hero-03.jpg">Cafe hero: get a design like this</a></li>
+            <li><a href="#contact-us" data-name="Get a design like this" data-image="assets/images/hero/hero-08.jpg">Solutions hero: get a design like this</a></li>
+            <li><a href="#contact-us" data-name="Get a design like this" data-image="assets/images/hero/hero-07.jpg">App platform hero: get a design like this</a></li>
+          </ul>
+          <p class="sc-hint" aria-hidden="true">Scroll</p>
         </div>
-        <div class="portfolio-collection w-dyn-list">
-          <div role="list" class="portolio-grid w-dyn-items">
-            <div role="listitem" class="portfolio-collection-item w-dyn-item">
-              <a href="https://space4uid.com/" target="_blank" rel="noopener noreferrer" class="portfolio-item work-card w-inline-block">
-                <div class="work-media">
-                  <div class="work-cover">
-                    <img class="work-bg" width="1200" height="930" src="assets/images/projects/bg/space4you.jpg?v=3" loading="lazy" alt="" />
-                    <div class="work-window">
-                      <img width="1440" height="900" src="assets/images/projects/space4you.jpg" loading="lazy" alt="Space4You interior design website built by Renoble" />
-                    </div>
-                  </div>
-                  <span class="work-cursor" aria-hidden="true">View<br />project</span>
-                </div>
-                <h3 class="work-title">Space4You</h3>
-                <p class="work-type">Web design</p>
-              </a>
-            </div>
-            <div role="listitem" class="portfolio-collection-item w-dyn-item">
-              <a href="https://speightdesigns.in/" target="_blank" rel="noopener noreferrer" class="portfolio-item work-card w-inline-block">
-                <div class="work-media">
-                  <div class="work-cover">
-                    <img class="work-bg" width="1200" height="930" src="assets/images/projects/bg/speight-designs.jpg?v=3" loading="lazy" alt="" />
-                    <div class="work-window">
-                      <img width="1440" height="900" src="assets/images/projects/speight-designs.jpg" loading="lazy" alt="Speight Designs website built by Renoble" />
-                    </div>
-                  </div>
-                  <span class="work-cursor" aria-hidden="true">View<br />project</span>
-                </div>
-                <h3 class="work-title">Speight Designs</h3>
-                <p class="work-type">Web design</p>
-              </a>
-            </div>
-            <div role="listitem" class="portfolio-collection-item w-dyn-item">
-              <a href="https://www.printprinters.com/" target="_blank" rel="noopener noreferrer" class="portfolio-item work-card w-inline-block">
-                <div class="work-media">
-                  <div class="work-cover">
-                    <img class="work-bg" width="1200" height="930" src="assets/images/projects/bg/printprinters.jpg?v=3" loading="lazy" alt="" />
-                    <div class="work-window">
-                      <img width="1440" height="900" src="assets/images/projects/printprinters.jpg" loading="lazy" alt="PrintPrinters website built by Renoble" />
-                    </div>
-                  </div>
-                  <span class="work-cursor" aria-hidden="true">View<br />project</span>
-                </div>
-                <h3 class="work-title">Print Printers</h3>
-                <p class="work-type">Web design</p>
-              </a>
-            </div>
-            <div role="listitem" class="portfolio-collection-item w-dyn-item">
-              <a href="https://kaizenphysiocare.com/" target="_blank" rel="noopener noreferrer" class="portfolio-item work-card w-inline-block">
-                <div class="work-media">
-                  <div class="work-cover">
-                    <img class="work-bg" width="1200" height="930" src="assets/images/projects/bg/kaizen-physiotherapy.jpg?v=3" loading="lazy" alt="" />
-                    <div class="work-window">
-                      <img width="1440" height="900" src="assets/images/projects/kaizen-physiotherapy.jpg" loading="lazy" alt="Kaizen Physiotherapy website built by Renoble" />
-                    </div>
-                  </div>
-                  <span class="work-cursor" aria-hidden="true">View<br />project</span>
-                </div>
-                <h3 class="work-title">Kaizen Physiotherapy</h3>
-                <p class="work-type">Web design</p>
-              </a>
-            </div>
-            <div role="listitem" class="portfolio-collection-item w-dyn-item">
-              <a href="https://www.proyakhfoundation.org/" target="_blank" rel="noopener noreferrer" class="portfolio-item work-card w-inline-block">
-                <div class="work-media">
-                  <div class="work-cover">
-                    <img class="work-bg" width="1200" height="930" src="assets/images/projects/bg/proyakh-social-foundation.jpg?v=3" loading="lazy" alt="" />
-                    <div class="work-window">
-                      <img width="1440" height="900" src="assets/images/projects/proyakh-social-foundation.jpg" loading="lazy" alt="Proyakh Social Foundation website built by Renoble" />
-                    </div>
-                  </div>
-                  <span class="work-cursor" aria-hidden="true">View<br />project</span>
-                </div>
-                <h3 class="work-title">Proyakh Social Foundation</h3>
-                <p class="work-type">Web design</p>
-              </a>
-            </div>
-            <div role="listitem" class="portfolio-collection-item w-dyn-item">
-              <!-- add the website address: turn this div into a link like the cards above, with the work-cursor badge -->
-              <div class="portfolio-item work-card w-inline-block">
-                <div class="work-media">
-                  <div class="work-cover">
-                    <img class="work-bg" width="1200" height="930" src="assets/images/projects/bg/ms-acoustic-panels.jpg?v=3" loading="lazy" alt="" />
-                    <div class="work-window">
-                      <img class="work-shot--full" width="1440" height="800" src="assets/images/projects/ms-acoustic-panels.jpg?v=3" loading="lazy" alt="MS Acoustic Panels website built by Renoble" />
-                    </div>
-                  </div>
-                </div>
-                <h3 class="work-title">MS Acoustic Panels</h3>
-                <p class="work-type">Web design</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-    <div class="colored-section">
+      </section>
+
+    </div>
       <section id="pricing" class="pricing">
         <div class="w-layout-blockcontainer container w-container">
           <div class="heading-wrapper">
@@ -635,20 +522,18 @@
               <div class="pricing-card-content">
                 <div class="pricing-card-info">
                   <div class="pricing-card-header">
-                    <h3 class="h4">Monthly Website Development</h3>
-                    <div class="chips green-chips"><div>Subscription</div></div>
+                    <h3 class="h4">One-Time Website Project</h3>
+                    <div class="chips green-chips"><div>Fixed Price</div></div>
                   </div>
-                  <p class="medium-s color-grey-50">We build your website and keep it up to date as your business grows.</p>
+                  <p class="medium-s color-grey-50">We design and develop a custom website tailored to your business goals.</p>
                 </div>
                 <div class="pricing-card-price">
                   <div class="medium-s color-grey-50">Starting at</div>
-                  <div class="price-info" data-pricing data-usd-amount="399" data-inr-amount="1,500">
+                  <div class="price-info" data-pricing data-usd-amount="2,000" data-inr-amount="15,000">
                     <div class="currency-wrapper"><div class="medium-m" data-currency-symbol>$</div></div>
-                    <div class="h3" data-currency-amount>399</div>
-                    <div class="duration-wrapper"><div class="medium-m">/month</div></div>
+                    <div class="h3" data-currency-amount>2,000</div>
+                    <div class="duration-wrapper"><div class="medium-m">/project</div></div>
                   </div>
-                  <a href="https://cal.com/renoble-agency/30-min-discovery-call?overlayCalendar=true" target="_blank" rel="noopener noreferrer" class="button primary-black w-inline-block"><i class="ri-rocket-2-fill icon-size-20" aria-hidden="true"></i>
-                    <div>Book a 15-Minute Call</div></a>
                 </div>
               </div>
               <div class="pricing-details">
@@ -656,53 +541,56 @@
                   <div class="medium-m">What&#x27;s included</div>
                   <div class="bullet-item">
                     <div class="bullet-shape-wrapper"><div class="bullet-shape"></div></div>
-                    <div class="medium-s color-grey-50">Custom website design &amp; development</div>
+                    <div class="medium-s color-grey-50">Custom website design</div>
                   </div>
                   <div class="bullet-item">
                     <div class="bullet-shape-wrapper"><div class="bullet-shape"></div></div>
-                    <div class="medium-s color-grey-50">Hosting and technical maintenance</div>
+                    <div class="medium-s color-grey-50">Responsive development</div>
                   </div>
                   <div class="bullet-item">
                     <div class="bullet-shape-wrapper"><div class="bullet-shape"></div></div>
-                    <div class="medium-s color-grey-50">Continuous website updates</div>
+                    <div class="medium-s color-grey-50">Up to 5 standard pages</div>
                   </div>
                   <div class="bullet-item">
                     <div class="bullet-shape-wrapper"><div class="bullet-shape"></div></div>
-                    <div class="medium-s color-grey-50">One active request at a time</div>
+                    <div class="medium-s color-grey-50">CMS integration, where applicable</div>
                   </div>
                   <div class="bullet-item">
                     <div class="bullet-shape-wrapper"><div class="bullet-shape"></div></div>
-                    <div class="medium-s color-grey-50">Revisions and ongoing support</div>
+                    <div class="medium-s color-grey-50">Animations and interactions</div>
                   </div>
                   <div class="bullet-item">
                     <div class="bullet-shape-wrapper"><div class="bullet-shape"></div></div>
-                    <div class="medium-s color-grey-50">SEO optimization</div>
+                    <div class="medium-s color-grey-50">SEO setup</div>
                   </div>
                   <div class="bullet-item">
                     <div class="bullet-shape-wrapper"><div class="bullet-shape"></div></div>
-                    <div class="medium-s color-grey-50">Performance improvements</div>
+                    <div class="medium-s color-grey-50">2 rounds of revisions</div>
+                  </div>
+                  <div class="bullet-item">
+                    <div class="bullet-shape-wrapper"><div class="bullet-shape"></div></div>
+                    <div class="medium-s color-grey-50">14 days of post-launch bug support</div>
                   </div>
                 </div>
               </div>
+              <a href="https://cal.com/renoble-agency/30-min-discovery-call?overlayCalendar=true" target="_blank" rel="noopener noreferrer" class="prc__btn">Book a 15-Minute Call</a>
             </div>
             <div class="pricing-card dark-card">
               <div class="pricing-card-content dark-card">
                 <div class="pricing-card-info">
                   <div class="pricing-card-header">
-                    <h3 class="h4 color-white">One-Time Website Project</h3>
-                    <div class="chips grey-chips"><div>Fixed Price</div></div>
+                    <h3 class="h4 color-white">Monthly Website Development</h3>
+                    <div class="chips green-chips"><div>Subscription</div></div>
                   </div>
-                  <p class="medium-s color-white-opacity-60">We design and develop a custom website tailored to your business goals.</p>
+                  <p class="medium-s color-white-opacity-60">We build your website and keep it up to date as your business grows.</p>
                 </div>
                 <div class="pricing-card-price">
                   <div class="medium-s color-white-opacity-60">Starting at</div>
-                  <div class="price-info color-white" data-pricing data-usd-amount="2,000" data-inr-amount="15,000">
+                  <div class="price-info color-white" data-pricing data-usd-amount="399" data-inr-amount="1,500">
                     <div class="currency-wrapper"><div class="medium-m" data-currency-symbol>$</div></div>
-                    <div class="h3" data-currency-amount>2,000</div>
-                    <div class="duration-wrapper"><div class="medium-m">/project</div></div>
+                    <div class="h3" data-currency-amount>399</div>
+                    <div class="duration-wrapper"><div class="medium-m">/month</div></div>
                   </div>
-                  <a href="https://cal.com/renoble-agency/30-min-discovery-call?overlayCalendar=true" target="_blank" rel="noopener noreferrer" class="button primary-white w-inline-block"><i class="ri-rocket-2-fill icon-size-20" aria-hidden="true"></i>
-                    <div>Book a 15-Minute Call</div></a>
                 </div>
               </div>
               <div class="pricing-details">
@@ -710,38 +598,35 @@
                   <div class="medium-m color-white">What&#x27;s included</div>
                   <div class="bullet-item">
                     <div class="bullet-shape-wrapper"><div class="bullet-shape dark-bullet-shape"></div></div>
-                    <div class="medium-s color-white-opacity-60">Custom website design</div>
+                    <div class="medium-s color-white-opacity-60">Custom website design &amp; development</div>
                   </div>
                   <div class="bullet-item">
                     <div class="bullet-shape-wrapper"><div class="bullet-shape dark-bullet-shape"></div></div>
-                    <div class="medium-s color-white-opacity-60">Responsive development</div>
+                    <div class="medium-s color-white-opacity-60">Hosting and technical maintenance</div>
                   </div>
                   <div class="bullet-item">
                     <div class="bullet-shape-wrapper"><div class="bullet-shape dark-bullet-shape"></div></div>
-                    <div class="medium-s color-white-opacity-60">Up to 5 standard pages</div>
+                    <div class="medium-s color-white-opacity-60">Continuous website updates</div>
                   </div>
                   <div class="bullet-item">
                     <div class="bullet-shape-wrapper"><div class="bullet-shape dark-bullet-shape"></div></div>
-                    <div class="medium-s color-white-opacity-60">CMS integration, where applicable</div>
+                    <div class="medium-s color-white-opacity-60">One active request at a time</div>
                   </div>
                   <div class="bullet-item">
                     <div class="bullet-shape-wrapper"><div class="bullet-shape dark-bullet-shape"></div></div>
-                    <div class="medium-s color-white-opacity-60">Animations and interactions</div>
+                    <div class="medium-s color-white-opacity-60">Revisions and ongoing support</div>
                   </div>
                   <div class="bullet-item">
                     <div class="bullet-shape-wrapper"><div class="bullet-shape dark-bullet-shape"></div></div>
-                    <div class="medium-s color-white-opacity-60">SEO setup</div>
+                    <div class="medium-s color-white-opacity-60">SEO optimization</div>
                   </div>
                   <div class="bullet-item">
                     <div class="bullet-shape-wrapper"><div class="bullet-shape dark-bullet-shape"></div></div>
-                    <div class="medium-s color-white-opacity-60">2 rounds of revisions</div>
-                  </div>
-                  <div class="bullet-item">
-                    <div class="bullet-shape-wrapper"><div class="bullet-shape dark-bullet-shape"></div></div>
-                    <div class="medium-s color-white-opacity-60">14 days of post-launch bug support</div>
+                    <div class="medium-s color-white-opacity-60">Performance improvements</div>
                   </div>
                 </div>
               </div>
+              <a href="https://cal.com/renoble-agency/30-min-discovery-call?overlayCalendar=true" target="_blank" rel="noopener noreferrer" class="prc__btn">Book a 15-Minute Call</a>
             </div>
             <div class="pricing-card">
               <div class="pricing-card-content">
@@ -759,8 +644,6 @@
                     <div class="h3" data-currency-amount>1,500</div>
                     <div class="duration-wrapper"><div class="medium-m">/project</div></div>
                   </div>
-                  <a href="https://cal.com/renoble-agency/30-min-discovery-call?overlayCalendar=true" target="_blank" rel="noopener noreferrer" class="button primary-black w-inline-block"><i class="ri-rocket-2-fill icon-size-20" aria-hidden="true"></i>
-                    <div>Book a 15-Minute Call</div></a>
                 </div>
               </div>
               <div class="pricing-details">
@@ -804,32 +687,16 @@
                   </div>
                 </div>
               </div>
-            </div>
-          </div>
-          <div class="contact-banner">
-            <h4 class="h4">Need custom solution for your needs?</h4>
-            <div class="contact-banner-buttons">
-              <a
-                href="https://cal.com/renoble-agency/30-min-discovery-call?overlayCalendar=true"
-                target="_blank" rel="noopener noreferrer"
-                class="button primary-black w-inline-block"
-                ><i class="ri-phone-fill icon-size-20" aria-hidden="true"></i>
-                <div>Book a Call</div></a
-              ><a
-                href="#contact-us"
-                class="button secondary w-inline-block"
-                ><div>Contact Us</div></a
-              >
+              <a href="https://cal.com/renoble-agency/30-min-discovery-call?overlayCalendar=true" target="_blank" rel="noopener noreferrer" class="prc__btn">Book a 15-Minute Call</a>
             </div>
           </div>
         </div>
       </section>
-    </div>
-    <section class="faq">
+    <section id="faq" class="faq">
       <div class="w-layout-blockcontainer container w-container">
         <div class="heading-wrapper">
           <h2 class="h2 section-header">
-            Common <span class="color-grey-50">Questions</span>
+            Frequently <span class="h2-highlight">Asked Questions</span>
           </h2>
         </div>
         <div class="faq-grid">
@@ -952,7 +819,7 @@
       <div class="w-layout-blockcontainer container w-container">
         <div class="heading-wrapper">
           <h2 class="h2 section-header">
-            <span class="color-grey-50">Voices from</span> Our Clients
+            Genuine <span class="h2-highlight">Client Voices</span>
           </h2>
         </div>
       </div>
@@ -961,222 +828,50 @@
       >
         <div class="w-layout-grid testimonials-grid">
           <div class="testimonials-block">
-            <div class="testimonial-chat">
-              <div class="client-messages-wrapper">
-                <div class="client-name">
-                  <div class="medium-s color-grey-40">Svinita Chavan</div>
-                </div>
-                <div class="client-messages">
-                  <div class="client-message">
-                    <p class="client-message-text">The website looks exactly like our brand 🙌</p>
-                  </div>
-                  <div class="client-message">
-                    <p class="client-message-text">
-                      Your team listened carefully and built exactly what we
-                      had in mind.<br />
-                    </p>
-                    <img width="18" height="18"
-                      src="assets/images/decorative/message-shape-black.svg"
-                      loading="lazy"
-                      alt=""
-                      class="client-message-shape"
-                    />
-                  </div>
-                </div>
-              </div>
-              <div class="company-message-wrapper">
-                <div class="company-name">
-                  <div class="medium-s color-grey-40">Renoble</div>
-                </div>
-                <div class="company-messages">
-                  <div class="company-message">
-                    <p class="client-message-text">
-                      Glad you&#x27;re happy with the results!<br />
-                    </p>
-                    <img width="18" height="18"
-                      loading="lazy"
-                      src="assets/images/decorative/message-shape-grey.svg"
-                      alt=""
-                      class="company-message-shape"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
+            <blockquote class="tst-quote">
+              <p>The website looks exactly like our brand 🙌 Your team listened carefully and built exactly what we had in mind.</p>
+            </blockquote>
             <div class="testimonial-person">
               <div class="testimonial-person-image testimonial-person-initials" aria-hidden="true">SC</div>
               <div class="testimonial-person-info">
                 <div class="medium-m">Svinita Chavan</div>
-                <div class="medium-m color-grey-50">Founder at Space4You</div>
+                <div class="medium-m color-grey-50">The mind behind Space4You</div>
               </div>
             </div>
           </div>
           <div class="testimonials-block">
-            <div class="testimonial-chat">
-              <div class="client-messages-wrapper">
-                <div class="client-name">
-                  <div class="medium-s color-grey-40">Siddhant Purandare</div>
-                </div>
-                <div class="client-messages">
-                  <div class="client-message">
-                    <p class="client-message-text">
-                      Renoble is a genuinely great team to work with. Even
-                      remotely, their professionalism and attention to detail
-                      came through in everything they did.
-                    </p>
-                  </div>
-                  <div class="client-message">
-                    <p class="client-message-text">
-                      They did a splendid job for my website, delivered it within a
-                      week. Everyone is already giving me compliments!
-                    </p>
-                  </div>
-                  <div class="client-message">
-                    <p class="client-message-text">
-                      All thanks to Renoble! 10/10 recommended to everyone out
-                      there.
-                    </p>
-                    <img width="18" height="18"
-                      src="assets/images/decorative/message-shape-black.svg"
-                      loading="lazy"
-                      alt=""
-                      class="client-message-shape"
-                    />
-                  </div>
-                </div>
-              </div>
-              <div class="company-message-wrapper">
-                <div class="company-name">
-                  <div class="medium-s color-grey-40">Renoble</div>
-                </div>
-                <div class="company-messages">
-                  <div class="company-message">
-                    <p class="client-message-text">
-                      Thank you so much, Siddhant! 🙏
-                    </p>
-                    <img width="18" height="18"
-                      loading="lazy"
-                      src="assets/images/decorative/message-shape-grey.svg"
-                      alt=""
-                      class="company-message-shape"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
+            <blockquote class="tst-quote">
+              <p>Renoble is a genuinely great team to work with. Even remotely, their professionalism and attention to detail came through in everything they did. They did a splendid job for my website, delivered it within a week. Everyone is already giving me compliments! All thanks to Renoble! 10/10 recommended to everyone out there.</p>
+            </blockquote>
             <div class="testimonial-person">
               <div class="testimonial-person-image testimonial-person-initials" aria-hidden="true">SP</div>
               <div class="testimonial-person-info">
                 <div class="medium-m">Siddhant Purandare</div>
-                <div class="medium-m color-grey-50">Founder at Speight Designs</div>
+                <div class="medium-m color-grey-50">The mind behind Speight Designs</div>
               </div>
             </div>
           </div>
           <div class="testimonials-block">
-            <div class="testimonial-chat">
-              <div class="client-messages-wrapper">
-                <div class="client-name">
-                  <div class="medium-s color-grey-40">Apoorv Bansal</div>
-                </div>
-                <div class="client-messages">
-                  <div class="client-message">
-                    <p class="client-message-text">
-                      Excellent experience! A professional, modern and
-                      user-friendly website.
-                    </p>
-                  </div>
-                  <div class="client-message">
-                    <p class="client-message-text">
-                      The custom admin panel works like a mini-CRM and makes
-                      managing enquiries so much easier.
-                    </p>
-                    <img width="18" height="18"
-                      src="assets/images/decorative/message-shape-black.svg"
-                      loading="lazy"
-                      alt=""
-                      class="client-message-shape"
-                    />
-                  </div>
-                </div>
-              </div>
-              <div class="company-message-wrapper">
-                <div class="company-name">
-                  <div class="medium-s color-grey-40">Renoble</div>
-                </div>
-                <div class="company-messages">
-                  <div class="company-message">
-                    <p class="client-message-text">
-                      Thank you, Apoorv! 🙏
-                    </p>
-                    <img width="18" height="18"
-                      loading="lazy"
-                      src="assets/images/decorative/message-shape-grey.svg"
-                      alt=""
-                      class="company-message-shape"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
+            <blockquote class="tst-quote">
+              <p>Excellent experience! A professional, modern and user-friendly website. The custom admin panel works like a mini-CRM and makes managing enquiries so much easier.</p>
+            </blockquote>
             <div class="testimonial-person">
               <div class="testimonial-person-image testimonial-person-initials" aria-hidden="true">AB</div>
               <div class="testimonial-person-info">
                 <div class="medium-m">Apoorv Bansal</div>
-                <div class="medium-m color-grey-50">Client Relations Head, Print Printers</div>
+                <div class="medium-m color-grey-50">Leads client relations at Print Printers</div>
               </div>
             </div>
           </div>
           <div class="testimonials-block">
-            <div class="testimonial-chat">
-              <div class="client-messages-wrapper">
-                <div class="client-name">
-                  <div class="medium-s color-grey-40">Moon Broah</div>
-                </div>
-                <div class="client-messages">
-                  <div class="client-message">
-                    <p class="client-message-text">
-                      Extremely happy with the website! Clean, professional and
-                      user-friendly.
-                    </p>
-                  </div>
-                  <div class="client-message">
-                    <p class="client-message-text">
-                      It beautifully reflects our vision and has given us a more
-                      professional identity.
-                    </p>
-                    <img width="18" height="18"
-                      src="assets/images/decorative/message-shape-black.svg"
-                      loading="lazy"
-                      alt=""
-                      class="client-message-shape"
-                    />
-                  </div>
-                </div>
-              </div>
-              <div class="company-message-wrapper">
-                <div class="company-name">
-                  <div class="medium-s color-grey-40">Renoble</div>
-                </div>
-                <div class="company-messages">
-                  <div class="company-message">
-                    <p class="client-message-text">
-                      Thank you so much! 🙏
-                    </p>
-                    <img width="18" height="18"
-                      loading="lazy"
-                      src="assets/images/decorative/message-shape-grey.svg"
-                      alt=""
-                      class="company-message-shape"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
+            <blockquote class="tst-quote">
+              <p>Extremely happy with the website! Clean, professional and user-friendly. It beautifully reflects our vision and has given us a more professional identity.</p>
+            </blockquote>
             <div class="testimonial-person">
               <div class="testimonial-person-image testimonial-person-initials" aria-hidden="true">MB</div>
               <div class="testimonial-person-info">
                 <div class="medium-m">Moon Broah</div>
-                <div class="medium-m color-grey-50">Founder, Proyakh Social Foundation</div>
+                <div class="medium-m color-grey-50">The mind behind Proyakh Social Foundation</div>
               </div>
             </div>
           </div>
@@ -1184,199 +879,75 @@
       </div>
     </section>
     <div class="colored-section">
-      <section id="contact-us" class="contact">
-        <div class="w-layout-blockcontainer container w-container">
-          <div class="heading-wrapper">
-            <h2 class="h2 section-header">
-              Let&#x27;s<br />
-              <span class="h2-highlight blue-h2-highlight">Connect</span>
-            </h2>
-            <div class="heading-text-wrapper">
-              <p class="medium-m">
-                We&#x27;re here to answer your questions and discuss how we can
-                help you achieve your goals.
-              </p>
-            </div>
+      <section id="contact-us" class="cta" aria-labelledby="cta-title">
+        <div class="cta__bg" aria-hidden="true"></div>
+        <div class="cta__inner">
+          <div class="cta__head">
+            <h2 id="cta-title" class="cta__title">Got a project <br />in mind?</h2>
+            <p class="cta__sub">Let's make something happen together</p>
           </div>
-          <div class="w-layout-grid contact-grid">
-            <div class="form-block-wrapper">
-              <h3 class="h3 max-width-344">
-                We look forward to connecting with you!
-              </h3>
-              <div class="form-block" id="contact-form-block">
-                <form id="email-form" name="email-form" class="form" action="#" method="post" novalidate>
-                  <div class="form-inputs">
-                    <input
-                      class="form-input w-input"
-                      maxlength="256"
-                      name="name"
-                      data-name="Name"
-                      placeholder="Full Name"
-                      type="text"
-                      id="name"
-                      required=""
-                    /><input
-                      class="form-input w-input"
-                      maxlength="256"
-                      name="email"
-                      data-name="Email"
-                      placeholder="Email"
-                      type="email"
-                      id="email"
-                      required=""
-                    /><input
-                      class="form-input w-input"
-                      maxlength="15"
-                      name="phone"
-                      data-name="Phone"
-                      placeholder="Mobile Number"
-                      type="tel"
-                      inputmode="tel"
-                      autocomplete="tel"
-                      pattern="[0-9+ ]{10,15}"
-                      id="phone"
-                      required=""
-                    /><textarea
-                      required=""
-                      placeholder="How can we help you?"
-                      maxlength="5000"
-                      id="Message"
-                      name="Message"
-                      data-name="Message"
-                      class="form-input text-area w-input"
-                    ></textarea>
-                  </div>
-                  <input
-                    type="submit"
-                    data-wait="Please wait..."
-                    class="button primary-black w-button"
-                    value="Send a Message"
-                  />
-                </form>
-                <div class="success-message w-form-done">
-                  <div class="success-message-content">
-                    <div class="icon-block">
-                      <i class="ri-check-line icon-block-image" aria-hidden="true"></i>
-                    </div>
-                    <div class="success-message-text">
-                      <h4 class="h4">Your Message <br />Has Been Sent</h4>
-                      <p class="medium-s color-grey-50">
-                        You can expect a response within 24 hours. Stay tuned
-                        for some fantastic news!
-                      </p>
-                    </div>
-                  </div>
-                </div>
-                <div class="error-message w-form-fail">
-                  <div class="medium-s color-grey-50">
-                    Oops, something went wrong! Try again.
-                  </div>
-                </div>
+          <div class="cta__formwrap" id="contact-form-block">
+            <form id="email-form" name="email-form" class="cta__form cta__letter" action="#" method="post" novalidate>
+              <div class="cta__story">
+                Hi Renoble, my name is
+                <input class="cta__blank cta__blank--name" name="name" id="name" data-name="Name" type="text" maxlength="256" placeholder="your name" aria-label="Your name" autocomplete="name" required />.
+                You can email me at
+                <input class="cta__blank cta__blank--email" name="email" id="email" data-name="Email" type="email" maxlength="256" placeholder="your email" aria-label="Your email" autocomplete="email" required />
+                or call me on
+                <input class="cta__blank cta__blank--phone" name="phone" id="phone" data-name="Phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="15" pattern="[0-9+ ]{10,15}" placeholder="mobile number" aria-label="Mobile number" required />.
+                I need help with
+                <textarea class="cta__blank cta__blank--msg" data-lenis-prevent name="Message" id="Message" data-name="Message" maxlength="5000" rows="1" placeholder="tell us about your project" aria-label="Project description" required></textarea>
               </div>
-            </div>
-            <div class="contact-block">
-              <div class="contact-block-content">
-                <div class="contact-block-header">
-                  <h3 class="h3 color-white max-width-344">
-                    Book a time to discuss your next project
-                  </h3>
-                </div>
-                <div class="circle-chips">
-                  <div class="circle-shapes">
-                    <div class="circle-main-shape"></div>
-                    <div
-                      style="
-                        -webkit-transform: translate3d(0, 0, 0) scale3d(0, 0, 1)
-                          rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);
-                        -moz-transform: translate3d(0, 0, 0) scale3d(0, 0, 1)
-                          rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);
-                        -ms-transform: translate3d(0, 0, 0) scale3d(0, 0, 1)
-                          rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);
-                        transform: translate3d(0, 0, 0) scale3d(0, 0, 1)
-                          rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);
-                        opacity: 1;
-                      "
-                      class="circle-secondary-shape"
-                    ></div>
-                  </div>
-                  <div class="medium-m color-white">
-                    Available for New Projects
-                  </div>
-                </div>
-              </div>
-              <div class="contact-block-shade"></div>
-              <img width="1280" height="1235"
-                src="assets/images/photos/contact-bg.webp"
-                loading="lazy"
-                alt="Contact Renoble for your website project"
-                class="contact-block-image"
-              />
-            </div>
+              <input type="submit" class="cta__btn" data-wait="Please wait..." value="Send Now!" />
+            </form>
+            <div class="success-message w-form-done cta__done" role="status"><span class="cta__done-icon" aria-hidden="true"><i class="ri-check-line"></i></span><h3>Your message has been sent</h3><p>You can expect a response within 24 hours.</p></div>
+            <div class="error-message w-form-fail cta__fail">Oops, something went wrong! Try again.</div>
           </div>
         </div>
       </section>
     </div>
-    <footer class="ftr">
-      <div class="ftr__inner">
-        <div class="ftr__top">
-          <div class="ftr__brand">
-            <a href="#" class="ftr__logo" aria-label="Renoble home">
-              <img src="assets/images/logos/logo-white-navbar.png" alt="Renoble" class="ftr__logo-img" />
-            </a>
-            <p class="ftr__about">
-              Renoble is a digital studio crafting fast, SEO-ready
-              websites, mobile apps, and brand identities for growing
-              businesses.
-            </p>
+    <footer class="ftr ftr2">
+      <div class="ftr2__inner">
+        <div class="ftr2__top">
+          <p class="ftr2__copy">&copy; 2026 <b>Renoble</b><br /><span>All Rights Reserved</span></p>
+          <div class="ftr2__social">
+            <a href="https://www.instagram.com/renoble.agency" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i class="ri-instagram-line" aria-hidden="true"></i></a>
+            <a href="https://x.com/renobleagency" target="_blank" rel="noopener noreferrer" aria-label="X (Twitter)"><i class="ri-twitter-x-line" aria-hidden="true"></i></a>
+            <a href="https://wa.me/918486003668?text=Hi%20Renoble%21%20I%27d%20like%20to%20discuss%20a%20project%20with%20you." target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><i class="ri-whatsapp-line" aria-hidden="true"></i></a>
           </div>
-          <nav class="ftr__cols" aria-label="Footer">
-            <div class="ftr__col">
-              <h3 class="ftr__title">Quick link</h3>
-              <a href="#">Home</a>
-              <a href="#about">About us</a>
-              <a href="#contact-us">Contact us</a>
-              <a href="#pricing">Pricing</a>
-            </div>
-            <div class="ftr__col">
-              <h3 class="ftr__title">Contact</h3>
-              <a href="tel:+918356971330">+91 83569 71330</a>
-              <a href="mailto:hello@renoble.agency">hello@renoble.agency</a>
-            </div>
-            <div class="ftr__col">
-              <h3 class="ftr__title">Social</h3>
-              <a href="https://wa.me/918486003668?text=Hi%20Renoble%21%20I%27d%20like%20to%20discuss%20a%20project%20with%20you." target="_blank" rel="noopener noreferrer">WhatsApp</a>
-              <a href="https://www.instagram.com/renoble.agency" target="_blank" rel="noopener noreferrer">Instagram</a>
-              <a href="https://x.com/renobleagency" target="_blank" rel="noopener noreferrer">Twitter</a>
-            </div>
-          </nav>
+          <p class="ftr2__legal"><a href="privacy-policy.html">Privacy Policy</a><br /><a href="terms.html">Terms &amp; Conditions</a></p>
         </div>
-        <div class="ftr__bottom">
-          <span>© 2026 Renoble. All rights reserved.</span>
-          <span class="ftr__legal"><a href="privacy-policy.html">Privacy Policy</a><a href="terms.html">Terms</a></span>
+        <div class="ftr2__info">
+          <p class="ftr2__label">Studio info</p>
+          <a class="ftr2__mail" href="mailto:hello@renoble.agency">hello@renoble.agency</a>
+          <p class="ftr2__meta"><a href="tel:+918356971330">+91 83569 71330</a><br /><a href="#contact-us">Start a project</a></p>
         </div>
-        <div class="ftr__word" aria-hidden="true">renoble</div>
+        <div class="ftr2__word" aria-hidden="true">renoble</div>
       </div>
     </footer>
     <script src="assets/js/vendor/gsap.min.js" defer></script>
     <script src="assets/js/vendor/ScrollToPlugin.min.js" defer></script>
     <script src="https://unpkg.com/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
-    <script src="assets/js/smooth-scroll.js?v=1" defer></script>
-    <script src="assets/js/about-reveal.js?v=1" defer></script>
-    <script src="assets/js/hero-rotator.js?v=10" defer></script>
-    <script src="assets/js/hero-cylinder.js?v=2" type="module"></script>
-    <script src="assets/js/navbar.js" defer></script>
-    <script src="assets/js/contact-form.js?v=5" defer></script>
+    <script src="https://unpkg.com/lenis@1.1.20/dist/lenis.min.js" defer></script>
+    <script src="assets/js/smooth-scroll-v3.js?v=2" defer></script>
     <script src="assets/js/floating-cta.js?v=4" defer></script>
     <script src="assets/js/pricing-currency.js?v=2" defer></script>
     <script src="assets/js/text-reveal.js" defer></script>
     <script src="assets/js/faq-accordion.js" defer></script>
+    <script src="assets/js/contact-form.js?v=5" defer></script>
     <script src="assets/js/project-reveal.js" defer></script>
     <script src="assets/js/works-cursor.js?v=2" defer></script>
+    <script src="assets/js/showcase-v3.js?v=1" type="module"></script>
     <a class="floating-cta" href="#contact-us" data-floating-cta>
       <span class="floating-cta__icon" aria-hidden="true">
         <svg class="dock-pill-mark" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><g class="dock-pill-mark-g"><circle cx="12" cy="12" r="12" fill="white"></circle><path d="M11.299 16.517L11.4268 13.0014L8.45455 14.8871L7.6875 13.5447L10.8196 11.9148L7.6875 10.2848L8.45455 8.94247L11.4268 10.8281L11.299 7.3125H12.8331L12.7053 10.8281L15.6776 8.94247L16.4446 10.2848L13.3125 11.9148L16.4446 13.5447L15.6776 14.8871L12.7053 13.0014L12.8331 16.517H11.299Z" fill="#3D382D"></path></g></svg>
       </span>
       <span>Book a free call</span>
     </a>
+      <script src="assets/js/cursor-trail-v3.js?v=3" defer></script>
+    <script src="assets/js/hero-rotator-v3.js?v=1" defer></script>
+    <script src="assets/js/about-reveal.js?v=1" defer></script>
+    <script src="assets/js/service-cards-v3.js?v=1" defer></script>
+    <script src="assets/js/testimonials-carousel-v3.js?v=2" defer></script>
   </body>
 </html>

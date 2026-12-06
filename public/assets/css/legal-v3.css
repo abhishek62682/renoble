@@ -1,0 +1,55 @@
+/* Legal pages (privacy policy, terms) in the same look as the homepage: cream / dark background, Poppins, green accent. */
+html body .lg3 { max-width: calc(var(--v3-max, 1280px) + 2 * var(--v3-gutter, 64px)); margin: 0 auto; padding: 190px var(--v3-gutter, 64px) 96px; box-sizing: border-box; color: #1b1b1b; }
+html.ann-closed body .lg3 { padding-top: 144px; }
+
+/* heading */
+html body .lg3__hero { max-width: 760px; margin: 0 auto 72px; text-align: center; }
+html body .lg3__chip { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 24px; padding: 6px 14px; border: 1px solid #e6e3dc; border-radius: 999px; background: #fff; font-size: 14px; font-weight: 500; line-height: 1.4; color: #1b1b1b; }
+html body .lg3__chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #10d07f; }
+html body .lg3__title { margin: 0; font-size: 64px; font-weight: 500; line-height: 68px; letter-spacing: -2.56px; color: #1b1b1b; }
+html body .lg3__sub { margin: 20px 0 0; font-size: 18px; line-height: 1.5; color: #6d6b66; }
+html body .lg3__meta { margin: 12px 0 0; font-size: 14px; line-height: 1.5; color: #8e8c86; }
+
+/* contents list + text card */
+html body .lg3__layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 32px; align-items: start; }
+html body .lg3__toc { position: sticky; top: 120px; display: flex; flex-direction: column; gap: 2px; padding: 20px; border: 1px solid #e6e3dc; border-radius: 24px; background: #fff; }
+html body .lg3__toc p { margin: 0 0 10px; padding: 0 10px; font-size: 13px; font-weight: 500; letter-spacing: 0.02em; text-transform: uppercase; color: #8e8c86; }
+html body .lg3__toc a { display: flex; gap: 12px; padding: 9px 10px; border-radius: 12px; font-size: 15px; line-height: 1.4; color: #1b1b1b; text-decoration: none; transition: background-color .2s ease; }
+html body .lg3__toc a span { flex: none; min-width: 20px; color: #10a866; font-variant-numeric: tabular-nums; }
+html body .lg3__toc a:hover { background: #f3f1ec; }
+
+html body .lg3__card { padding: 48px 56px; border: 1px solid #e6e3dc; border-radius: 32px; background: #fff; font-size: 17px; line-height: 1.7; color: #4a4945; }
+html body .lg3__card h2 { display: flex; align-items: baseline; gap: 14px; margin: 48px 0 14px; scroll-margin-top: 140px; font-size: 26px; font-weight: 500; line-height: 1.3; letter-spacing: -0.6px; color: #1b1b1b; }
+html body .lg3__card h2:first-child { margin-top: 0; }
+html body .lg3__card h2 .lg3__num { font-size: 15px; font-weight: 500; letter-spacing: 0; color: #10a866; }
+html body .lg3__card p { margin: 0 0 14px; }
+html body .lg3__card ul { margin: 0 0 14px; padding: 0; list-style: none; }
+html body .lg3__card li { position: relative; margin: 0 0 10px; padding-left: 22px; }
+html body .lg3__card li::before { content: ""; position: absolute; left: 2px; top: 0.72em; width: 7px; height: 7px; border-radius: 50%; background: #10d07f; }
+html body .lg3__card strong { font-weight: 500; color: #1b1b1b; }
+html body .lg3__card a { color: #1b1b1b; text-decoration: underline; text-decoration-color: #10d07f; text-underline-offset: 3px; }
+html body .lg3__contact { margin: 40px 0 0 !important; padding: 20px 24px; border-radius: 20px; background: #f3f1ec; color: #1b1b1b; }
+
+/* dark mode */
+html[data-theme="dark"] body .lg3 { color: #f2f0eb; }
+html[data-theme="dark"] body :is(.lg3__title, .lg3__chip, .lg3__toc a, .lg3__card h2, .lg3__card strong, .lg3__card a, .lg3__contact) { color: #f2f0eb; }
+html[data-theme="dark"] body :is(.lg3__chip, .lg3__toc, .lg3__card) { border-color: #2e2e2b; background: #1a1a18; }
+html[data-theme="dark"] body :is(.lg3__sub, .lg3__card) { color: #a09e98; }
+html[data-theme="dark"] body :is(.lg3__meta, .lg3__toc p) { color: #7c7a74; }
+html[data-theme="dark"] body .lg3__toc a:hover, html[data-theme="dark"] body .lg3__contact { background: #232321; }
+html[data-theme="dark"] body :is(.lg3__toc a span, .lg3__card h2 .lg3__num) { color: #3fe09c; }
+
+@media (max-width: 991px) {
+  html body .lg3__layout { grid-template-columns: minmax(0, 1fr); }
+  html body .lg3__toc { position: static; }
+  html body .lg3__title { font-size: 5vw; line-height: 1.07; letter-spacing: -0.04em; }
+}
+@media (max-width: 767px) {
+  html body .lg3 { padding: 150px var(--v3-gutter, 24px) 64px; }
+  html.ann-closed body .lg3 { padding-top: 110px; }
+  html body .lg3__hero { margin-bottom: 40px; }
+  html body .lg3__title { font-size: min(40px, 10vw); line-height: 1.12; }
+  html body .lg3__sub { font-size: 16px; }
+  html body .lg3__card { padding: 28px 22px; border-radius: 24px; font-size: 16px; }
+  html body .lg3__card h2 { margin-top: 36px; font-size: 21px; }
+}
