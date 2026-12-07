@@ -17,7 +17,7 @@ import DocumentEditorPage from "@/pages/agency-pages/DocumentEditorPage";
 import ReceiptViewPage from "@/pages/agency-pages/ReceiptViewPage";
 import TasksPage from "@/pages/agency-pages/TasksPage";
 import OverviewPage from "@/pages/agency-pages/OverviewPage";
-import ReportsPage from "@/pages/agency-pages/ReportsPage";
+import BankAccountsPage from "@/pages/agency-pages/BankAccountsPage";
 import SettingsPage from "@/pages/agency-pages/SettingsPage";
 import SessionsPage from "@/pages/agency-pages/SessionsPage";
 import { createBrowserRouter, Navigate } from "react-router-dom";
@@ -77,8 +77,8 @@ const router = createBrowserRouter([{ errorElement: <ErrorScreen />, children: [
         ["invoices", <DocumentsPage />],
         ["receipts", <DocumentsPage />],
         ["receipts/:id", <ReceiptViewPage />],
-        ["reports", <ReportsPage />],
         ["settings", <SettingsPage />],
+        ["bank-accounts", <BankAccountsPage />],
         ["sessions", <SessionsPage />],
       ]),
       // owner + designer

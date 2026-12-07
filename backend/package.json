@@ -7,8 +7,8 @@
     "dev": "nodemon --env-file=./.env.development index.js",
     "start": "node index.js",
     "start:prod": "node --env-file=./.env.production index.js",
-    "seed": "node --env-file=./.env.development src/scripts/seed-users.js",
-    "seed:prod": "node --env-file=./.env.production src/scripts/seed-users.js"
+    "seed": "node --env-file=./.env.development src/scripts/seed-users.js && node --env-file=./.env.development src/scripts/seed-bank.js",
+    "seed:prod": "node --env-file=./.env.production src/scripts/seed-users.js && node --env-file=./.env.production src/scripts/seed-bank.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

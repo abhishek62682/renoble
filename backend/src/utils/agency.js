@@ -34,8 +34,10 @@ export const buildFinance = (project, payments) => {
 
   if (project.pricingType === "one_time") {
     const agreed = round2(project.oneTime?.totalPrice || 0);
-    const remaining = round2(Math.max(agreed - received, 0));
-    const paymentStatus = received <= 0 ? "unpaid" : remaining <= 0 ? "paid" : "partial";
+    // money for extra work (type "extra") doesn't pay off the project price
+    const forProject = round2(payments.filter((p) => p.status === "received" && p.type !== "extra").reduce((s, p) => s + p.amount, 0));
+    const remaining = round2(Math.max(agreed - forProject, 0));
+    const paymentStatus = forProject <= 0 ? "unpaid" : remaining <= 0 ? "paid" : "partial";
     return { agreed, received, pendingRequested, remaining, paymentStatus };
   }
   // subscription: recurring, so "agreed" is the per-cycle amount
@@ -66,7 +68,7 @@ export const publicProject = (project, finance, req) => {
 export const financeTotals = async () => {
   const [projects, payments] = await Promise.all([
     Project.find({ status: { $ne: "cancelled" } }).select("pricingType oneTime subscription"),
-    Payment.find({ status: { $in: ["received", "pending"] } }).select("project amount status dueDate periodStart isPeriodCharge"),
+    Payment.find({ status: { $in: ["received", "pending"] } }).select("project amount status type dueDate periodStart isPeriodCharge"),
   ]);
   const byProject = new Map();
   for (const p of payments) {

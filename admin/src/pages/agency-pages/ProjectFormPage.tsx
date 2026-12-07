@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { createProject, getProject, listClients, listProjects, updateProject, type ProjectInput } from "@/config/api/agency.api";
-import { Field, PageHeader, errMsg } from "@/components/agency/common";
+import { Field, errMsg } from "@/components/agency/common";
 import { ServicePicker } from "@/components/agency/ServicePicker";
 import { cn } from "@/lib/utils";
 import { PROJECT_STATUS_LABEL, toInputDate, type PricingType } from "@/types/agency";
@@ -117,7 +117,6 @@ export default function ProjectFormPage() {
     <form onSubmit={submit} className="w-full space-y-4">
       <div className="flex items-center gap-3">
         <BackButton to={editing ? `/dashboard/projects/${id}` : "/dashboard/projects"} label={editing ? "Back to project" : "Back to projects"} />
-        <PageHeader title={editing ? "Edit project" : "New project"} />
       </div>
 
       <Card>

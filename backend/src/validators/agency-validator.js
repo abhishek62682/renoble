@@ -144,9 +144,9 @@ export const docBody = z.object({
     .min(1, "Add at least one item"),
   taxPercent: z.coerce.number().min(0).max(100).default(0),
   advanceReceived: z.coerce.number().min(0).default(0),
-  part: z.enum(["advance", "remaining"]).nullable().optional(),
+  part: z.enum(["advance", "remaining", "extra"]).nullable().optional(),
   pricingType: z.enum(["one_time", "subscription"]).optional(), // quotations only
-  bank: z.object({ show: z.boolean().default(false) }).optional(), // only visibility; the details come from the server
+  bank: z.object({ show: z.boolean().default(false), accountId: z.string().nullish() }).optional(), // visibility and which saved account; the details come from the server
   showQr: z.boolean().optional(), // invoices only
   thankYou: str(300),
   terms: str(500),
@@ -220,3 +220,15 @@ export const settingsSchema = z.object({
     quotationSubscriptionTerms: z.string().trim().max(500).optional(),
   }),
 });
+
+const bankAccount = z.object({
+  _id: z.string().optional(),
+  label: z.string().trim().max(60).default(""),
+  accountName: z.string().trim().max(120).default(""),
+  accountNumber: z.string().trim().regex(/^[0-9]{0,20}$/, "Account number should be digits only").default(""),
+  ifsc: z.string().trim().toUpperCase().regex(/^([A-Z]{4}0[A-Z0-9]{6})?$/, "Invalid IFSC code").default(""),
+  branch: z.string().trim().max(120).default(""),
+  upi: z.string().trim().regex(/^([\w.\-]{2,}@[a-zA-Z]{2,})?$/, "Invalid UPI ID").default(""),
+  isDefault: z.boolean().default(false),
+}).refine((a) => a.accountNumber || a.upi, { message: "Add an account number or a UPI ID", path: ["accountNumber"] });
+export const bankAccountsSchema = z.object({ body: z.object({ accounts: z.array(bankAccount).max(10, "Up to 10 bank accounts") }) });

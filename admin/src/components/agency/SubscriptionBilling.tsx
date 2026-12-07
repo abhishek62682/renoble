@@ -44,7 +44,7 @@ export function SubscriptionBilling({ project, payments, documents }: { project:
         <Button onClick={create}><CirclePlus className="h-4 w-4" /> Create invoice</Button>
       </div>
       {!rows.length && !loose.length ? <EmptyState text="No invoices yet." /> : (
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="overflow-x-auto rounded-2xl border bg-card">
           <Table>
             <TableHeader><TableRow><TableHead>Invoice</TableHead><TableHead className="text-right">Amount</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Action</TableHead></TableRow></TableHeader>
             <TableBody>

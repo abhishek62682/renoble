@@ -67,7 +67,7 @@ export default function ProjectDetailPage() {
   const receiptFor = (paymentId: string) => documents.find((d) => d.kind === "receipt" && d.payment === paymentId);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
           <BackButton to="/dashboard/projects" label="Back to projects" />
@@ -107,7 +107,7 @@ export default function ProjectDetailPage() {
             <StatCard label={p.pricingType === "one_time" ? "Total agreed" : "Subscription"} value={formatINR(f.agreed)} hint={p.pricingType === "one_time" ? "One-time cost" : `Subscription · ${p.subscription?.frequency}`} />
             <StatCard label="Received" value={formatINR(f.received)} tone="green" />
             <StatCard label={p.pricingType === "one_time" ? "Remaining" : "Pending"} value={formatINR(p.pricingType === "one_time" ? f.remaining : f.pendingRequested)} tone="amber" />
-            <div className="rounded-xl border bg-card p-4 shadow-xs">
+            <div className="rounded-2xl border bg-card p-5">
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Payment status</p>
               <div className="mt-2"><StatusBadge value={f.paymentStatus} /></div>
               {p.pricingType === "subscription" && (p.subscription?.stoppedAt
@@ -131,7 +131,7 @@ export default function ProjectDetailPage() {
           <TabsContent value="payments" className="space-y-3">
             {p.pricingType === "subscription" ? <SubscriptionBilling project={p} payments={payments} documents={documents} />
               : payments.length === 0 ? <EmptyState text="No payments yet. Make an invoice from the Projects list, then use Generate receipt once the money arrives." /> : (
-              <div className="overflow-x-auto rounded-lg border">
+              <div className="overflow-x-auto rounded-2xl border bg-card">
                 <Table>
                   <TableHeader><TableRow><TableHead>Type</TableHead><TableHead className="text-right">Amount</TableHead><TableHead>Status</TableHead><TableHead>Date</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
                   <TableBody>
@@ -176,7 +176,7 @@ export default function ProjectDetailPage() {
         {isOwner && (
           <TabsContent value="documents" className="space-y-3">
             {documents.length === 0 ? <EmptyState text="No quotations, invoices or receipts for this project yet." /> : (
-              <div className="overflow-x-auto rounded-lg border">
+              <div className="overflow-x-auto rounded-2xl border bg-card">
                 <Table>
                   <TableHeader><TableRow><TableHead>Document</TableHead><TableHead>Type</TableHead><TableHead>Issued</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
                   <TableBody>

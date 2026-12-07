@@ -37,24 +37,20 @@ export default function ClientsPage() {
   const rows = data?.data ?? [];
 
   return (
-    <div className="space-y-4">
-      <PageHeader
-        title="Clients"
-        description="People and businesses you work with."
-        actions={<Button onClick={() => setOpen(true)}><CirclePlus className="h-4 w-4" /> Add client</Button>}
-      />
-
-      <div className="relative sm:w-72">
-        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-        <Input className="pl-8" placeholder="Search name, email, phone…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
-      </div>
+    <div className="space-y-6">
+      <PageHeader actions={<Button onClick={() => setOpen(true)}><CirclePlus className="h-4 w-4" /> Add client</Button>}>
+        <div className="relative sm:w-72">
+          <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input className="h-10 rounded-full bg-card pl-10 text-[14px] shadow-none" placeholder="Search name, email, phone…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+        </div>
+      </PageHeader>
 
       {isLoading ? (
         <div className="space-y-2">{[...Array(5)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}</div>
       ) : rows.length === 0 ? (
         <EmptyState text={q ? "Nothing matches this search." : "No clients yet."} action={<Button size="sm" onClick={() => setOpen(true)}>Add the first client</Button>} />
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="overflow-x-auto rounded-2xl border bg-card">
           <Table>
             <TableHeader>
               <TableRow>

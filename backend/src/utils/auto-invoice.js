@@ -2,10 +2,16 @@
 import Client from "../model/client-model.js";
 import Document from "../model/document-model.js";
 import Payment from "../model/payment-model.js";
-import { loadSettings } from "../model/settings-model.js";
+import { loadSettings, pickBank } from "../model/settings-model.js";
 import { makeNumber } from "./numbering.js";
+import { invoiceDue, recordsOf, serviceTitle, subscriptionLine } from "./invoices.js";
 
-const day = (d) => d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+
+// the default bank account, printed when it has any details
+const bankBlock = (biz) => {
+  const b = pickBank(biz);
+  return { ...b, show: !!(b.accountNumber || b.upi || b.ifsc) };
+};
 
 /**
  * Creates the missing invoices of a project's pending periods. Each period gets one only once, so a deleted
@@ -31,6 +37,7 @@ export const invoicePeriods = async (project, issueDate) => {
       const rate = period.amount;
       const invoice = await Document.create({
         kind: "invoice",
+        showQr: true,
         number: await makeNumber("invoice", issueDate),
         status: "sent",
         project: project._id,
@@ -40,17 +47,13 @@ export const invoicePeriods = async (project, issueDate) => {
         billedTo: { name: project.businessName || client?.name, address: client?.address, phone: client?.phone, email: client?.email },
         from: { name: biz.businessName, address: biz.address, phone: biz.phone, email: biz.email, website: biz.website },
         items: [{
-          title: project.services?.length ? project.services.join(", ") : project.name,
-          description: `Subscription · ${project.subscription.frequency}\n${day(period.periodStart)} to ${day(period.periodEnd)}`,
+          title: serviceTitle(project.services, project.name),
+          description: subscriptionLine(project.subscription.frequency, period.periodStart, period.periodEnd),
           qty: 1,
           rate,
         }],
         taxPercent: biz.taxPercent,
-        bank: {
-          show: !!(biz.bankAccountNumber || biz.bankUpi || biz.bankIfsc),
-          accountName: biz.bankAccountName || biz.businessName, accountNumber: biz.bankAccountNumber,
-          ifsc: biz.bankIfsc, branch: biz.bankBranch, upi: biz.bankUpi,
-        },
+        bank: bankBlock(biz),
         thankYou: biz.invoiceThankYou,
         terms: biz.invoiceTerms,
         createdBy: project.createdBy,
@@ -80,7 +83,7 @@ export const invoiceAdvance = async (project) => {
   const payment = await Payment.create({
     project: project._id, client: project.client, type: "advance", amount: advance, dueDate, createdBy: project.createdBy,
   });
-  const percent = Math.round((advance / total) * 10_000) / 100;
+  const service = serviceTitle(project.services, project.name);
   await Document.create({
     kind: "invoice",
     number: await makeNumber("invoice", issueDate),
@@ -93,20 +96,45 @@ export const invoiceAdvance = async (project) => {
     dueDate,
     billedTo: { name: project.businessName || client?.name, address: client?.address, phone: client?.phone, email: client?.email },
     from: { name: biz.businessName, address: biz.address, phone: biz.phone, email: biz.email, website: biz.website },
-    items: [{
-      title: project.services?.length ? project.services.join(", ") : project.name,
-      description: `Advance payment (${percent}%)`,
-      qty: 1,
-      rate: advance,
-    }],
+    items: [{ title: service, description: "Advance payment for the project", qty: 1, rate: advance }],
+    projectTotal: total,
+    paidBefore: 0,
     taxPercent: 0,
-    bank: {
-      show: !!(biz.bankAccountNumber || biz.bankUpi || biz.bankIfsc),
-      accountName: biz.bankAccountName || biz.businessName, accountNumber: biz.bankAccountNumber,
-      ifsc: biz.bankIfsc, branch: biz.bankBranch, upi: biz.bankUpi,
-    },
+    showQr: true,
+    bank: bankBlock(biz),
     thankYou: biz.invoiceThankYou,
     terms: biz.invoiceTerms,
     createdBy: project.createdBy,
   });
+};
+
+/**
+ * After a one-time project's price or advance is edited, its unpaid invoices follow:
+ * the advance invoice takes the new advance, every open invoice the new project total,
+ * and each one's payment request the invoice's new amount. Invoices with money received stay as issued.
+ */
+export const syncOneTimeInvoices = async (project) => {
+  if (project.pricingType !== "one_time") return;
+  const total = project.oneTime?.totalPrice ?? 0;
+  const advance = project.oneTime?.advanceAmount ?? 0;
+  const open = await Document.find({ kind: "invoice", project: project._id, status: { $in: ["draft", "sent"] } });
+  for (const inv of open) {
+    const records = await recordsOf(inv);
+    if (records.some((p) => p.status === "received")) continue;
+    if (total > 0 && inv.projectTotal != null) inv.projectTotal = total;
+    if (inv.part === "advance" && advance > 0 && inv.items.length === 1) {
+      inv.items[0].qty = 1;
+      inv.items[0].rate = advance;
+    }
+    await inv.save();
+    await syncRequest(inv);
+  }
+};
+
+/** An unpaid invoice's own payment request asks for what the invoice asks for. */
+export const syncRequest = async (inv) => {
+  const due = invoiceDue(inv);
+  if (!inv.payment || due < 1) return;
+  if ((await recordsOf(inv)).some((p) => p.status === "received")) return; // part-paid: the request keeps what is left
+  await Payment.updateOne({ _id: inv.payment, status: "pending" }, { amount: due });
 };

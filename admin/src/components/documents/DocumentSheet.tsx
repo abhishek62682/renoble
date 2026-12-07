@@ -1,17 +1,20 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/LogoMark";
-import { calcTotals, formatDate, KIND_LABEL, type BankDetails, type DocKind, type DocumentRecord } from "@/types/agency";
-import upiQr from "@/assets/upi-qr.png";
+import { calcTotals, formatINR, KIND_LABEL, METHOD_LABEL, type BankDetails, type DocKind, type DocumentRecord, type PaymentMethod } from "@/types/agency";
+import { UpiQr } from "@/components/documents/UpiQr";
 
 
 /** A4 in CSS px at the PDF's native size (595 × 842 pt). Everything below is positioned from the reference invoice. */
 export const SHEET_W = 595;
 export const SHEET_H = 842;
 
-type Sheet = Pick<DocumentRecord, "items" | "taxPercent" | "advanceReceived" | "billedTo" | "from" | "thankYou" | "terms" | "issueDate" | "dueDate" | "paymentInfo" | "showQr" | "settlement"> & {
+type Sheet = Pick<DocumentRecord, "items" | "taxPercent" | "advanceReceived" | "billedTo" | "from" | "thankYou" | "terms" | "issueDate" | "dueDate" | "paymentInfo" | "showQr" | "settlement" | "projectTotal" | "paidBefore"> & {
   kind: DocKind;
+  status?: string;
+  part?: DocumentRecord["part"];
+  project?: DocumentRecord["project"]; // receipts: named in the payment line
   number: string;
-  bank?: BankDetails; // invoices only
+  bank?: BankDetails & { show?: boolean }; // invoices only
 };
 
 const C = {
@@ -27,52 +30,95 @@ const C = {
 const isBullet = (l: string) => /^\s*[-•*]\s+/.test(l);
 const stripBullet = (l: string) => l.replace(/^\s*[-•*]\s+/, "");
 
-const money = (n: number) => "₹ " + (n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = formatINR;
 const ACCENT = "#7241fa"; // highlighted total line
-const COLS = "312px 24px 80px 99px"; // Service | Qty | Rate | Total  (x = 40 / 352 / 376 / 456 → 555)
+const COLS = "283px 40px 90px 86px"; // Description | Qty | Rate | Total (+16px padding = 515)
+
+const sheetDate = (iso?: string | null) => {
+  const d = iso ? new Date(iso) : null;
+  return d && !isNaN(d.getTime()) ? d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+};
 
 export function DocumentSheet({ doc }: { doc: Sheet }) {
-  // a receipt against an invoice lists what the invoice was for, then what is paid and what is still pending
   const s = doc.kind === "receipt" ? doc.settlement : null;
-  const items = s ? s.items : doc.items;
-  const taxPercent = s ? s.taxPercent : doc.taxPercent;
-  const t = calcTotals({ ...doc, items, taxPercent });
+  const items = doc.items;
+  const taxPercent = doc.taxPercent;
+  const t = calcTotals(doc);
   const isInvoice = doc.kind === "invoice";
   const isReceipt = doc.kind === "receipt";
+  const hasTax = (Number(taxPercent) || 0) > 0;
+
+  // invoices: payments received before this invoice are shown above it, never billed again.
+  // Older invoices deducted them from the full project price ("advanceReceived").
+  const legacy = isInvoice && t.advance > 0;
+  const paidBefore = isInvoice ? (legacy ? t.advance : doc.paidBefore || 0) : 0;
+  const projectTotal = legacy ? t.total : doc.projectTotal ?? 0;
+  const showProject = isInvoice && paidBefore > 0 && projectTotal > 0;
+  const isAdvance = isInvoice && (doc.part === "advance" || /^advance/i.test(items[0]?.description ?? ""));
+
+  // receipts: once something was paid before, the receipt shows where the whole project stands
+  const rProject = !!s && (s.projectTotal ?? 0) > 0;
+  const rPaidBefore = s?.projectPaidBefore ?? 0;
+  const rLeft = rProject ? Math.max(s!.projectTotal! - rPaidBefore - s!.received, 0) : s?.balance ?? 0;
+  const rFinal = rProject && rPaidBefore > 0 && rLeft <= 0;
+  const method = isReceipt && doc.paymentInfo?.method ? METHOD_LABEL[doc.paymentInfo.method as PaymentMethod] ?? doc.paymentInfo.method : "";
+
+  const subtitle = isReceipt
+    ? (rFinal ? "Final payment confirmation" : "Payment confirmation")
+    : isInvoice ? (isAdvance ? "Advance payment request" : showProject ? "Remaining project payment request" : "Payment request")
+    : "Project estimate";
+  const status = isReceipt ? "Paid"
+    : isInvoice ? ({ paid: "Paid", partially_paid: "Partially paid", draft: "Draft" } as Record<string, string>)[doc.status ?? ""] ?? "Payment due"
+    : "";
+  const finalColor = C.dark;
+
   const b = doc.bank;
-  const showQr = isInvoice && !!doc.showQr;
+  const showQr = isInvoice && !!doc.showQr && !!b?.upi;
   // "Notes & Terms": one bullet per line of the terms box (not shown on receipts)
   const termLines = isReceipt ? [] : (doc.terms || "").split("\n").map((l) => stripBullet(l).trim()).filter(Boolean);
   // quotations say how long they stay valid, worked out from the issue and valid-until dates
   const validDays = doc.kind === "quotation" && doc.dueDate
     ? Math.max(Math.round((new Date(doc.dueDate).getTime() - new Date(doc.issueDate).getTime()) / 86400000), 0) : null;
-  const bankLines = isInvoice && b
+  const bankLines = isInvoice && b && b.show !== false
     ? ([["Account name", b.accountName], ["A/c No", b.accountNumber], ["IFSC", b.ifsc], ["Branch", b.branch], ["UPI", b.upi]] as const).filter(([, v]) => v)
     : [];
 
-  const party = (p: Sheet["billedTo"], showEmail = true) => (
-    <div style={{ color: C.gray, overflowWrap: "anywhere", wordBreak: "break-word" }}>
-      <div style={{ fontWeight: 500, fontSize: 10.6 }}>{p.name || "—"}</div>
-      {p.address && <div style={{ whiteSpace: "pre-line" }}>{p.address}</div>}
-      {p.phone && <div>{p.phone}</div>}
-      {showEmail && p.email && <div style={{ fontSize: 10.5 }}>{p.email}</div>}
+  const cap: React.CSSProperties = { fontSize: 9.5, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase" };
+  const label: React.CSSProperties = { ...cap, color: C.gray, marginBottom: 4 };
+  const party = (p: Sheet["billedTo"]) => (
+    <div style={{ overflowWrap: "anywhere", wordBreak: "break-word" }}>
+      <div style={{ fontWeight: 700 }}>{p.name || "—"}</div>
+      <div style={{ color: C.gray }}>
+        {p.address && <div style={{ whiteSpace: "pre-line" }}>{p.address}</div>}
+        {p.phone && <div>{p.phone}</div>}
+        {p.email && <div>{p.email}</div>}
+      </div>
     </div>
   );
-
-  const row = (label: string, value: string, opts: { valueColor?: string; last?: boolean } = {}) => (
-    <div
-      style={{
-        display: "flex", justifyContent: "space-between", height: 34, boxSizing: "border-box", paddingTop: 9.4,
-        borderBottom: opts.last ? "none" : `1px solid ${C.rule}`,
-      }}
-    >
-      <span style={{ fontWeight: 500 }}>{label}</span>
-      <span style={{ color: opts.valueColor ?? C.gray }}>{value}</span>
+  const row = (name: string, value: string, opts: { last?: boolean; strong?: boolean } = {}) => (
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", height: 32, boxSizing: "border-box", padding: "0 8px", borderBottom: opts.last ? "none" : `1px solid ${C.rule}` }}>
+      <span style={{ color: opts.strong ? C.dark : C.gray }}>{name}</span>
+      <span style={{ fontWeight: opts.strong ? 700 : 400 }}>{value}</span>
     </div>
   );
-
-  const accentLabel = isReceipt ? "Amount received" : isInvoice ? "Amount due" : "Grand total";
-  const accentValue = s ? s.received : isInvoice ? t.due : t.total;
+  const finalRow = (name: string, value: string) => (
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", height: 38, boxSizing: "border-box", margin: "6px 0 4px", padding: "0 8px", borderTop: `1.5px solid ${C.dark}`, borderBottom: `1.5px solid ${C.dark}`, color: finalColor }}>
+      <span style={{ fontSize: 13, fontWeight: 700 }}>{name}</span>
+      <span style={{ fontSize: 17.5, fontWeight: 700 }}>{value}</span>
+    </div>
+  );
+  // receipts read simply for the client: what the payment was for (older receipts are worded the same way)
+  // the project's own name only, without the services added to it ("Speight Designs – Website Development" → "Speight Designs")
+  const projectName = doc.project && typeof doc.project === "object" ? doc.project.name.split(/\s+[–-]\s+/)[0].trim() : "";
+  const lineDescription = (d: string) => {
+    if (!isReceipt) return d;
+    const forWhat = projectName ? ` (${projectName})` : " for your project";
+    if (/^advance/i.test(d)) return `Advance payment${forWhat}`;
+    if (/^(final|remaining)/i.test(d) || (rFinal && !/^(part|full)/i.test(d))) return `Final payment${forWhat}`;
+    if (/^part/i.test(d)) return `Part payment${forWhat}`;
+    if (/^full/i.test(d)) return `Full payment${forWhat}`;
+    return d;
+  };
 
   // the page has a fixed size: tell the editor when the items run into the text at the bottom
   const totalsRef = useRef<HTMLDivElement>(null);
@@ -90,7 +136,7 @@ export function DocumentSheet({ doc }: { doc: Sheet }) {
       id="print-doc"
       style={{
         position: "relative", width: SHEET_W, height: SHEET_H, background: "#fff", color: C.dark, overflow: "hidden",
-        fontFamily: "Inter, system-ui, sans-serif", fontSize: 11, lineHeight: "16px",
+        fontFamily: "\"Helvetica Neue\", Helvetica, Arial, sans-serif", fontSize: 11.5, lineHeight: "17px",
       }}
     >
       {tooLong && (
@@ -99,102 +145,134 @@ export function DocumentSheet({ doc }: { doc: Sheet }) {
         </div>
       )}
 
-      {/* every receipt acknowledges money received: a PAID watermark behind the content (first, so all text sits on top) */}
+      {/* every receipt acknowledges money received: a faint PAID watermark behind the content */}
       {isReceipt && (
         <div aria-hidden style={{
-          position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%) rotate(-30deg)", pointerEvents: "none", userSelect: "none",
-          fontSize: 150, fontWeight: 700, lineHeight: 1, letterSpacing: "0.06em", color: ACCENT, opacity: 0.08, whiteSpace: "nowrap",
+          position: "absolute", left: "50%", top: "52%", transform: "translate(-50%, -50%) rotate(-30deg)", pointerEvents: "none", userSelect: "none",
+          fontSize: 150, fontWeight: 700, lineHeight: 1, letterSpacing: "0.06em", color: ACCENT, opacity: 0.05, whiteSpace: "nowrap",
         }}>PAID</div>
       )}
 
-      {/* title + number + logo */}
-      <div style={{ position: "absolute", left: 40, top: 26.5, display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
-        <span style={{ fontSize: 28, fontWeight: 500, lineHeight: "40px", letterSpacing: "-0.01em", textTransform: "uppercase" }}>{KIND_LABEL[doc.kind]}</span>
-        <span style={{
-          fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", fontSize: 9.5, lineHeight: "14px", letterSpacing: "0.02em", color: C.gray,
-        }}>{doc.number?.replace(/^RENOBLE-/, "") || "—"}</span>
+      {/* brand bar */}
+      <div style={{ position: "absolute", left: 40, top: 32, display: "flex", alignItems: "center", gap: 8 }}>
+        <LogoMark size={26} />
+        <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: "-0.01em" }}>Renoble</span>
       </div>
-      <div style={{ position: "absolute", right: 40, top: 30 }}><LogoMark size={44} /></div>
 
-      {/* items */}
-      <div style={{ position: "absolute", left: 40, top: 111.5, width: 515 }}>
-      {/* issued / billed to / from */}
-      <div
-        style={{
-          width: 515, minHeight: 112, marginBottom: 31.5, boxSizing: "border-box",
-          borderTop: `1px solid ${C.rule}`, borderBottom: `1px solid ${C.rule}`, display: "grid", gridTemplateColumns: "166px 182px 167px", alignItems: "stretch",
-        }}
-      >
-        <div style={{ paddingTop: 15, paddingBottom: 14 }}>
-          <div style={{ fontWeight: 500 }}>{isReceipt ? "Received on" : "Issued"}</div>
-          <div style={{ marginTop: 4, color: C.gray }}>{formatDate(doc.issueDate)}</div>
+      {/* title · number + status */}
+      <div style={{ position: "absolute", left: 40, right: 40, top: 84, display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
+        <div>
+          <div style={{ fontSize: 32, fontWeight: 700, lineHeight: "36px", letterSpacing: "-0.02em", textTransform: "uppercase" }}>{KIND_LABEL[doc.kind]}</div>
+          <div style={{ marginTop: 2, color: C.gray }}>{subtitle}</div>
+        </div>
+        <div style={{ textAlign: "right" }}>
+          <div style={{ fontSize: 13, fontWeight: 700 }}>{doc.number?.replace(/^RENOBLE-/, "") || "—"}</div>
+          {status && (
+            <span style={{
+              display: "inline-block", marginTop: 5, padding: "3px 8px", borderRadius: 999, ...cap, fontSize: 9,
+              color: ACCENT, background: "#f1ecff",
+            }}>{status}</span>
+          )}
+        </div>
+      </div>
+
+      <div style={{ position: "absolute", left: 40, top: 150, width: 515 }}>
+      {/* dates / billed to / from */}
+      <div style={{ width: 515, minHeight: 100, marginBottom: 26, boxSizing: "border-box", border: `1px solid ${C.rule2}`, borderRadius: 6, display: "grid", gridTemplateColumns: "150px 190px 175px" }}>
+        <div style={{ padding: 14 }}>
+          <div style={label}>{isReceipt ? "Payment date" : "Issue date"}</div>
+          <div style={{ fontWeight: 700 }}>{sheetDate(isReceipt ? doc.paymentInfo?.receivedDate || doc.issueDate : doc.issueDate)}</div>
+          {isReceipt && method && (
+            <>
+              <div style={{ ...label, marginTop: 12 }}>Payment method</div>
+              <div style={{ fontWeight: 700 }}>{method}</div>
+            </>
+          )}
           {!isReceipt && (
             <>
-              <div style={{ marginTop: 8, fontWeight: 500 }}>{doc.kind === "quotation" ? "Valid until" : "Due"}</div>
-              <div style={{ marginTop: 4, color: C.gray }}>{formatDate(doc.dueDate)}</div>
+              <div style={{ ...label, marginTop: 12 }}>{doc.kind === "quotation" ? "Valid until" : "Due date"}</div>
+              <div style={{ fontWeight: 700 }}>{sheetDate(doc.dueDate)}</div>
             </>
           )}
         </div>
-        <div style={{ paddingTop: 15, paddingBottom: 14, paddingLeft: 16, paddingRight: 8, borderLeft: `1px solid ${C.rule2}` }}>
-          <div style={{ fontWeight: 500 }}>{isReceipt ? "Received from" : doc.kind === "quotation" ? "Prepared for" : "Billed to"}</div>
-          <div style={{ marginTop: 4 }}>{party(doc.billedTo)}</div>
+        <div style={{ padding: 14, borderLeft: `1px solid ${C.rule2}` }}>
+          <div style={label}>{doc.kind === "quotation" ? "Prepared for" : "Billed to"}</div>
+          {party(doc.billedTo)}
         </div>
-        <div style={{ paddingTop: 15, paddingBottom: 14, paddingLeft: 16, borderLeft: `1px solid ${C.rule2}` }}>
-          <div style={{ fontWeight: 500 }}>From</div>
-          <div style={{ marginTop: 4 }}>{party(doc.from, false)}</div>
+        <div style={{ padding: 14, borderLeft: `1px solid ${C.rule2}` }}>
+          <div style={label}>From</div>
+          {party(doc.from)}
         </div>
       </div>
 
-
-        <div style={{ minHeight: 130.5 }}>
-        <div
-          style={{
-            display: "grid", gridTemplateColumns: COLS, height: 32.5, boxSizing: "border-box", paddingTop: 8.4,
-            borderBottom: `1px solid ${C.rule2}`, fontWeight: 500,
-          }}
-        >
-          <span>{isReceipt ? "Description" : "Service"}</span>
-          <span>Qty</span>
+        <div style={{ minHeight: 110 }}>
+        <div style={{ display: "grid", gridTemplateColumns: COLS, height: 28, boxSizing: "border-box", padding: "9px 8px 0", borderBottom: `1px solid ${C.rule2}`, ...cap, color: C.gray }}>
+          <span>Description</span>
+          <span style={{ textAlign: "center" }}>Qty</span>
           <span style={{ textAlign: "right" }}>Rate</span>
           <span style={{ textAlign: "right" }}>Total</span>
         </div>
         {items.map((it, i) => (
-          <div key={i} style={{ display: "grid", gridTemplateColumns: COLS, paddingTop: i === 0 ? 9.5 : 6, color: C.gray, lineHeight: "18px" }}>
+          <div key={i} style={{ display: "grid", gridTemplateColumns: COLS, padding: "11px 8px", borderBottom: `1px solid ${C.rule}`, alignItems: "start" }}>
             <div style={{ paddingRight: 12 }}>
-              <div style={{ fontWeight: 500, color: C.dark }}>{it.title || "Untitled item"}</div>
-              {it.description && (
-                <div style={{ lineHeight: "16px" }}>
-                  {it.description.split("\n").map((line, k) => (isBullet(line)
+              <div style={{ fontSize: 12.5, fontWeight: 700 }}>{it.title || "Untitled item"}</div>
+              {lineDescription(it.description || "") && (
+                <div style={{ marginTop: 2, color: C.gray, fontSize: 10.5, lineHeight: "15px" }}>
+                  {lineDescription(it.description || "").split("\n").map((line, k) => (isBullet(line)
                     ? <div key={k} style={{ display: "flex", gap: 6, paddingLeft: 6 }}><span style={{ color: C.dot }}>•</span><span>{stripBullet(line)}</span></div>
                     : <div key={k}>{line}</div>))}
                 </div>
               )}
             </div>
-            <span>{it.qty}</span>
+            <span style={{ textAlign: "center" }}>{it.qty}</span>
             <span style={{ textAlign: "right" }}>{money(it.rate)}</span>
-            <span style={{ textAlign: "right" }}>{money((Number(it.qty) || 0) * (Number(it.rate) || 0))}</span>
+            <span style={{ textAlign: "right", fontWeight: 700 }}>{money((Number(it.qty) || 0) * (Number(it.rate) || 0))}</span>
           </div>
         ))}
         </div>
 
-      {/* totals (fixed so the rule always sits at the reference position) */}
-      <div ref={totalsRef} style={{ width: 515, borderTop: `1px solid ${C.rule}` }}>
-        <div style={{ marginLeft: 312, width: 203 }}>
-          {row("Subtotal", money(t.subtotal))}
-          {row(`Tax (${taxPercent || 0}%)`, money(t.tax), { last: !s && (!isInvoice || t.advance <= 0) })}
-          {s && row("Invoice total", money(s.total), { valueColor: C.dark, last: s.paidBefore <= 0 })}
-          {s && s.paidBefore > 0 && row("Paid earlier", money(s.paidBefore), { last: true })}
-          {isInvoice && t.advance > 0 && row("Advance Received", money(t.advance), { valueColor: C.dark, last: true })}
-          <div
-            style={{
-              display: "flex", justifyContent: "space-between", boxSizing: "border-box", height: 34, paddingTop: 9.4,
-              borderTop: `2px solid ${ACCENT}`, borderBottom: `2px solid ${ACCENT}`, color: ACCENT, fontWeight: 500,
-            }}
-          >
-            <span>{accentLabel}</span>
-            <span>{money(accentValue)}</span>
-          </div>
-          {s && s.balance > 0 && row("Balance pending", money(s.balance), { valueColor: C.dark, last: true })}
+      {/* totals */}
+      <div ref={totalsRef} style={{ width: 515, paddingTop: 14 }}>
+        <div style={{ marginLeft: 255, width: 260 }}>
+          {doc.kind === "quotation" && (
+            <>
+              {row("Subtotal", money(t.subtotal))}
+              {row(`Tax (${taxPercent || 0}%)`, money(t.tax), { last: true })}
+              {finalRow("Grand total", money(t.total))}
+            </>
+          )}
+          {/* invoice: the project cost, what was paid before, what this invoice requests, then the amount due now */}
+          {isInvoice && (() => {
+            const hasProject = projectTotal > 0;
+            const requested = legacy ? t.due : t.subtotal;
+            const pct = hasProject ? Math.round((requested / projectTotal) * 100) : 0;
+            const tax: [string, string][] = hasTax && !legacy ? [[`Tax (${taxPercent}%)`, money(t.tax)]] : [];
+            const above: [string, string][] = hasProject && isAdvance
+              ? [["Total Project Amount", money(projectTotal)], [`Advance Requested (${pct}%)`, money(requested)], ...tax]
+              : hasProject && paidBefore > 0
+                ? [["Total Project Amount", money(projectTotal)], ["Advance Payment Received", `- ${money(paidBefore)}`], ...tax]
+                : tax.length ? [["Subtotal", money(t.subtotal)], ...tax] : [];
+            const dueLabel = hasProject && paidBefore > 0 && !isAdvance ? "Balance Due" : "Amount Due Now";
+            return (
+              <>
+                {above.map(([k, v], i) => <div key={k}>{row(k, v, { last: i === above.length - 1 })}</div>)}
+                {finalRow(dueLabel, money(t.due))}
+              </>
+            );
+          })()}
+          {/* receipt: the project amount, what was received, what is left on the project */}
+          {isReceipt && (() => {
+            return (
+              <>
+                {rProject
+                  ? row("Total Project Amount", money(s!.projectTotal!), { last: !rFinal })
+                  : s && row("Invoice Amount", money(s.total), { last: true })}
+                {rFinal && row("Previous Advance Received", money(rPaidBefore), { last: true })}
+                {finalRow(rFinal ? "Final Payment Received" : "Amount Received", money(s ? s.received : t.subtotal))}
+                {rLeft > 0 && row("Remaining Balance", money(rLeft), { last: true, strong: true })}
+              </>
+            );
+          })()}
         </div>
       </div>
       </div>
@@ -223,7 +301,7 @@ export function DocumentSheet({ doc }: { doc: Sheet }) {
         {/* sits beside the text, so it takes no extra height */}
         {showQr && (
           <div style={{ width: 92, textAlign: "center", color: C.gray }}>
-            <img src={upiQr} alt="UPI payment QR code" style={{ display: "block", width: 92, height: 92 }} />
+            <UpiQr upi={b!.upi} name={b!.accountName} size={92} />
             Scan to pay (UPI)
           </div>
         )}

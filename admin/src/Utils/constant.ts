@@ -20,7 +20,6 @@ const TITLE_RULES: [RegExp, string][] = [
   [/^\/dashboard\/invoices$/, "Invoices"],
   [/^\/dashboard\/receipts\/[^/]+$/, "Receipt"],
   [/^\/dashboard\/receipts$/, "Receipts"],
-  [/^\/dashboard\/reports$/, "Reports"],
   [/^\/dashboard\/settings$/, "Settings"],
   [/^\/dashboard\/sessions$/, "Sessions"],
 ];

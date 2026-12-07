@@ -21,15 +21,18 @@ export default function ReceiptViewPage() {
   if (isLoading) return <Skeleton className="h-96 w-full" />;
   if (isError || !data) return <EmptyState text="Receipt not found." action={<Button size="sm" onClick={() => navigate("/dashboard/payments")}>Back</Button>} />;
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <BackButton to={`/dashboard/projects/${idOf(data.project!)}`} label="Back to project" />
-          <h2 className="text-xl font-semibold tracking-tight">{data.number}</h2>
+          <div className="leading-tight">
+            <div className="text-[12px] text-muted-foreground">Receipt</div>
+            <h2 className="text-[17px] font-semibold">{data.number?.replace(/^RENOBLE-/, "")}</h2>
+          </div>
         </div>
-        <Button onClick={() => printDocument(data.number)}><Download className="h-4 w-4" /> Download PDF</Button>
+        <Button className="h-10 rounded-full px-5" onClick={() => printDocument(data.number)}><Download className="h-4 w-4" /> Download PDF</Button>
       </div>
-      <div className="h-[calc(100vh-190px)] min-h-[520px] overflow-hidden rounded-xl"><PreviewPanel doc={data} url="renoble.agency" /></div>
+      <div className="h-[calc(100vh-190px)] min-h-[520px] overflow-hidden rounded-2xl border"><PreviewPanel doc={data} /></div>
     </div>
   );
 }

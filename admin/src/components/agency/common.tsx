@@ -25,14 +25,13 @@ export function useDebounced<T>(value: T, ms = 350) {
   return v;
 }
 
-export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+/** Toolbar above a page's content: search / filters on the left, buttons on the right. No page title (the top bar stays the same everywhere). */
+export function PageHeader({ children, actions }: { children?: ReactNode; actions?: ReactNode }) {
+  if (!children && !actions) return null;
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
-        {description && <p className="text-sm text-muted-foreground">{description}</p>}
-      </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      <div className="min-w-0">{children}</div>
+      {actions && <div className="flex flex-wrap items-center gap-2 [&>button]:h-10 [&>button]:rounded-full [&>button]:px-4">{actions}</div>}
     </div>
   );
 }
@@ -116,7 +115,7 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
 
 export function EmptyState({ text, action }: { text: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed py-14 text-center text-sm text-muted-foreground">
+    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed bg-card py-14 text-center text-[15px] text-muted-foreground">
       <p>{text}</p>
       {action}
     </div>
@@ -127,28 +126,30 @@ export const TextLink = ({ to, children }: { to: string; children: ReactNode }) 
   <Link to={to} className="font-medium text-(--color-blue) hover:underline">{children}</Link>
 );
 
-/** Clean metric card: label + icon, big number, small hint. Used on Dashboard and Reports. */
-export function MetricCard({ label, value, hint, icon: Icon, tint, valueClass }: {
-  label: string; value: ReactNode; hint?: string; icon: LucideIcon; tint: string; valueClass?: string;
+/** Metric card: icon in a soft circle beside the label, big number below. Used on the Dashboard. */
+export function MetricCard({ label, value, hint, icon: Icon, valueClass }: {
+  label: string; value: ReactNode; hint?: string; icon: LucideIcon; tint?: string; valueClass?: string;
 }) {
   return (
-    <div className="space-y-2 rounded-xl border bg-card p-4 shadow-sm">
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">{label}</p>
-        <span className={cn("flex h-9 w-9 items-center justify-center rounded-full", tint)}><Icon className="h-4 w-4" /></span>
+    <div className="flex flex-col gap-6 rounded-2xl border bg-gradient-to-b from-[#f4f1ed] to-card to-60% p-5">
+      <div className="flex items-center gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border bg-card"><Icon className="h-[18px] w-[18px]" strokeWidth={1.75} /></span>
+        <p className="text-[15px] font-medium">{label}</p>
       </div>
-      <p className={cn("text-2xl font-semibold tabular-nums", valueClass)}>{value}</p>
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      <div className="flex items-end justify-between gap-2">
+        <p className={cn("text-3xl font-semibold tracking-tight tabular-nums", valueClass)}>{value}</p>
+        {hint && <p className="pb-1 text-xs text-muted-foreground">{hint}</p>}
+      </div>
     </div>
   );
 }
 
 export function StatCard({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: string; tone?: "green" | "amber" }) {
   return (
-    <div className="rounded-xl border bg-card p-4 shadow-xs">
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className={cn("mt-1 text-2xl font-semibold tabular-nums", tone === "green" && "text-emerald-600", tone === "amber" && "text-amber-600")}>{value}</p>
-      {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
+    <div className="rounded-2xl border bg-gradient-to-b from-[#f4f1ed] to-card to-60% p-5">
+      <p className="text-[15px] font-medium">{label}</p>
+      <p className={cn("mt-3 text-3xl font-semibold tracking-tight tabular-nums", tone === "green" && "text-emerald-600", tone === "amber" && "text-amber-600")}>{value}</p>
+      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
 }

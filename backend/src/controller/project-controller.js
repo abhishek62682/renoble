@@ -5,7 +5,7 @@ import Payment from "../model/payment-model.js";
 import Task from "../model/task-model.js";
 import User from "../model/user-model.js";
 import Document from "../model/document-model.js";
-import { invoiceAdvance } from "../utils/auto-invoice.js";
+import { invoiceAdvance, syncOneTimeInvoices } from "../utils/auto-invoice.js";
 import { editedSubscription, removeUnpaidPeriods, setStopped, syncSubscription } from "../utils/billing.js";
 import { buildFinance, isOwner, oid, ok, paginationMeta, parsePaging, publicProject } from "../utils/agency.js";
 
@@ -13,7 +13,7 @@ const withFinance = async (projects, req) => {
   const ids = projects.map((p) => p._id);
   const payments = isOwner(req) ? await Payment.find({ project: { $in: ids } }) : [];
   // which of the two list-made invoices (50% advance / balance) already exist, and their ids
-  const parts = isOwner(req) ? await Document.find({ project: { $in: ids }, kind: "invoice", part: { $ne: null } }, "project part") : [];
+  const parts = isOwner(req) ? await Document.find({ project: { $in: ids }, kind: "invoice", part: { $in: ["advance", "remaining"] } }, "project part") : [];
   return projects.map((p) => {
     const out = publicProject(p, buildFinance(p, payments.filter((x) => String(x.project) === String(p._id))), req);
     if (isOwner(req)) {
@@ -76,6 +76,7 @@ export const updateProject = async (req, res) => {
   project.set(body);
   await project.save();
   await syncSubscription(project);
+  await syncOneTimeInvoices(project);
   await invoiceAdvance(project);
   ok(res, project, "Project updated.");
 };

@@ -8,10 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getSettings, saveSettings } from "@/config/api/agency.api";
-import { Field, PageHeader, errMsg } from "@/components/agency/common";
+import { Field, errMsg } from "@/components/agency/common";
 import type { BusinessSettings } from "@/types/agency";
 import type { ApiAxiosError } from "@/types/error";
-import upiQr from "@/assets/upi-qr.png";
 
 /** One place for your own business details. Every quotation, invoice and receipt picks these up. */
 export default function SettingsPage() {
@@ -20,7 +19,8 @@ export default function SettingsPage() {
   const [form, setForm] = useState<BusinessSettings | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  useEffect(() => { if (data) setForm({ ...data }); }, [data]);
+  // filled once; later saves (bank accounts included) must not wipe unsaved edits
+  useEffect(() => { if (data) setForm((f) => f ?? { ...data }); }, [data]);
 
   const save = useMutation({
     mutationFn: () => saveSettings(form!),
@@ -38,11 +38,9 @@ export default function SettingsPage() {
 
   return (
     <form
-      className="mx-auto w-full max-w-3xl space-y-4"
+      className="grid w-full gap-4 lg:grid-cols-2"
       onSubmit={(e) => { e.preventDefault(); if (form.businessName.trim().length < 2) return setErrors({ businessName: "Business name is required" }); save.mutate(); }}
     >
-      <PageHeader title="Settings" description="Used on your quotations, invoices and receipts." />
-
       <Card>
         <CardHeader><CardTitle className="text-base">Your business</CardTitle></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -59,8 +57,6 @@ export default function SettingsPage() {
           </Field>
         </CardContent>
       </Card>
-
-      <BankCard settings={form} />
 
       <Card>
         <CardHeader><CardTitle className="text-base">Document defaults</CardTitle></CardHeader>
@@ -90,40 +86,11 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
-      <div className="flex justify-end">
+      <div className="flex justify-end lg:col-span-2">
         <Button type="submit" disabled={save.isPending}>
           {save.isPending && <LoaderCircle className="h-4 w-4 animate-spin" />} Save settings
         </Button>
       </div>
     </form>
-  );
-}
-
-/** Read-only on purpose: payment details can't be changed from the app. */
-function BankCard({ settings: s }: { settings: BusinessSettings }) {
-  const rows = [
-    ["Account holder", s.bankAccountName], ["Account number", s.bankAccountNumber], ["IFSC code", s.bankIfsc],
-    ["Branch", s.bankBranch], ["UPI ID", s.bankUpi],
-  ];
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Bank details</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-        <dl className="grid flex-1 gap-4 sm:grid-cols-2">
-          {rows.map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-xs text-muted-foreground">{label}</dt>
-              <dd className="break-all text-sm font-medium">{value || "—"}</dd>
-            </div>
-          ))}
-        </dl>
-        <figure className="shrink-0 self-center text-center sm:self-start">
-          <img src={upiQr} alt="UPI payment QR code" className="h-36 w-36 rounded-lg border bg-white" />
-          <figcaption className="mt-1 text-xs text-muted-foreground">Payment QR code</figcaption>
-        </figure>
-      </CardContent>
-    </Card>
   );
 }

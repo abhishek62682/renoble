@@ -1,5 +1,16 @@
 import { Schema, model } from "mongoose";
 
+// a bank account money can be paid into; invoices print one of them (and a QR code from its UPI ID)
+const bankAccountSchema = new Schema({
+  label: { type: String, trim: true, default: "" },
+  accountName: { type: String, trim: true, default: "" },
+  accountNumber: { type: String, trim: true, default: "" },
+  ifsc: { type: String, trim: true, uppercase: true, default: "" },
+  branch: { type: String, trim: true, default: "" },
+  upi: { type: String, trim: true, default: "" },
+  isDefault: { type: Boolean, default: false },
+});
+
 // One document holding the business's own details and document defaults.
 const settingsSchema = new Schema(
   {
@@ -9,7 +20,8 @@ const settingsSchema = new Schema(
     phone: { type: String, trim: true, default: "" },
     email: { type: String, trim: true, default: "" },
     website: { type: String, trim: true, default: "renoble.agency" },
-    // bank details printed at the bottom of invoices
+    bankAccounts: { type: [bankAccountSchema], default: [] },
+    // older single bank account (moved into bankAccounts on first load)
     bankAccountName: { type: String, trim: true, default: "" },
     bankAccountNumber: { type: String, trim: true, default: "" },
     bankIfsc: { type: String, trim: true, uppercase: true, default: "" },
@@ -29,5 +41,21 @@ const settingsSchema = new Schema(
 
 const Settings = model("Settings", settingsSchema);
 
-export const loadSettings = async () => (await Settings.findOne({ key: "main" })) ?? new Settings({ key: "main" });
+export const loadSettings = async () => {
+  const s = (await Settings.findOne({ key: "main" })) ?? new Settings({ key: "main" });
+  // the older single account becomes the first (default) one in the list
+  if (!s.bankAccounts.length && (s.bankAccountNumber || s.bankUpi || s.bankIfsc)) {
+    s.bankAccounts.push({ accountName: s.bankAccountName || s.businessName, accountNumber: s.bankAccountNumber, ifsc: s.bankIfsc, branch: s.bankBranch, upi: s.bankUpi, isDefault: true });
+    if (!s.isNew) await s.save();
+  }
+  return s;
+};
+
+/** The account an invoice prints: the one asked for, else the default, else the first. Empty details when there is none. */
+export const pickBank = (s, accountId) => {
+  const list = s.bankAccounts ?? [];
+  const a = (accountId && list.find((x) => String(x._id) === String(accountId))) || list.find((x) => x.isDefault) || list[0];
+  if (!a) return { accountId: null, accountName: "", accountNumber: "", ifsc: "", branch: "", upi: "" };
+  return { accountId: a._id, accountName: a.accountName || s.businessName, accountNumber: a.accountNumber, ifsc: a.ifsc, branch: a.branch, upi: a.upi };
+};
 export default Settings;

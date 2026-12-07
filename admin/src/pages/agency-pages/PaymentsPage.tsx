@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { createReceipt, listPayments } from "@/config/api/agency.api";
-import { EmptyState, PageHeader, Pager, StatusBadge, TextLink, errMsg } from "@/components/agency/common";
+import { EmptyState, Pager, StatusBadge, TextLink, errMsg } from "@/components/agency/common";
 import { ConfirmPaymentDialog, useRefreshMoney } from "@/components/agency/PaymentDialogs";
 import { toast } from "sonner";
 import { docPath, formatDate, formatINR, idOf, isOverdue, METHOD_LABEL, nameOf, PAYMENT_TYPE_LABEL, periodLabel, type Payment } from "@/types/agency";
@@ -27,13 +27,12 @@ export default function PaymentsPage() {
   const rows = data?.data ?? [];
 
   return (
-    <div className="space-y-4">
-      <PageHeader title="Payments" description="Payments only count as received once you confirm them. Subscription periods are added automatically." />
+    <div className="space-y-6">
       <Tabs value={tab} onValueChange={(v) => { setTab(v as typeof tab); setPage(1); }}>
         <TabsList><TabsTrigger value="pending">Pending</TabsTrigger><TabsTrigger value="received">Received</TabsTrigger></TabsList>
       </Tabs>
       {isLoading ? <Skeleton className="h-48 w-full" /> : rows.length === 0 ? <EmptyState text={tab === "pending" ? "No pending payments. Nothing is waiting on a client." : "No confirmed payments yet."} /> : (
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="overflow-x-auto rounded-2xl border bg-card">
           <Table>
             <TableHeader><TableRow><TableHead>Project</TableHead><TableHead>Type</TableHead><TableHead className="text-right">Amount</TableHead><TableHead>{tab === "pending" ? "Due" : "Received"}</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Action</TableHead></TableRow></TableHeader>
             <TableBody>

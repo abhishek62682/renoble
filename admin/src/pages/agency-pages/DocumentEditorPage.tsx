@@ -13,9 +13,10 @@ import {
   convertQuotation, createDocument, getDocument, getNextNumber, getSettings, getProject, listClients, listProjects, setDocumentStatus, updateDocument, type DocumentInput,
 } from "@/config/api/agency.api";
 import { Field, errMsg } from "@/components/agency/common";
+import { BankAccountDialog } from "@/components/agency/BankAccounts";
 import { PreviewPanel } from "@/components/documents/PreviewPanel";
 import { printDocument } from "@/components/documents/DocumentSheet";
-import { calcTotals, formatINR, type BankDetails, idOf, KIND_LABEL, KIND_PATH, DOCUMENT_SERVICE_OPTIONS, PRICING_LABEL, advanceLabel, subscriptionLines, toInputDate, type PricingType, type DocKind, type LineItem, type Party } from "@/types/agency";
+import { calcTotals, formatINR, blankBankAccount, type BankAccount, type BankDetails, idOf, KIND_LABEL, KIND_PATH, DOCUMENT_SERVICE_OPTIONS, PRICING_LABEL, periodMonth, serviceTitle, subscriptionLines, toInputDate, type PricingType, type DocKind, type LineItem, type Party } from "@/types/agency";
 import type { ApiAxiosError } from "@/types/error";
 
 type Kind = "quotation" | "invoice";
@@ -30,6 +31,12 @@ const DEFAULTS: Record<Kind, { thankYou: string; terms: string; days: number }> 
 
 const STEPS = ["Details", "Services & Totals"];
 const inp = "h-12 rounded-lg border-neutral-200 bg-white text-[15px] shadow-none focus-visible:ring-1";
+
+/** The printed bank block of a saved bank account. */
+const ADD_BANK = "__add";
+const fromAccount = (a: BankAccount, businessName: string): BankDetails => ({
+  accountId: a._id ?? null, accountName: a.accountName || businessName, accountNumber: a.accountNumber, ifsc: a.ifsc, branch: a.branch, upi: a.upi,
+});
 
 export default function DocumentEditorPage() {
   const { id } = useParams();
@@ -51,14 +58,16 @@ export default function DocumentEditorPage() {
   const [from, setFrom] = useState<Party>(emptyParty);
   const [items, setItems] = useState<LineItem[]>([blankItem()]);
   const [taxPercent, setTaxPercent] = useState(0);
-  const [advance, setAdvance] = useState(0);
+  const [advance, setAdvance] = useState(0); // older invoices only: deducted from the total
+  const [projectTotal, setProjectTotal] = useState<number | null>(null); // one-time invoices: shown above the invoice amount
+  const [paidBefore, setPaidBefore] = useState(0);
   const [thankYou, setThankYou] = useState(DEFAULTS[kind].thankYou);
   const [terms, setTerms] = useState(DEFAULTS[kind].terms);
   const [pricing, setPricing] = useState<PricingType>("one_time"); // quotations: one-time or subscription
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loadedFor, setLoadedFor] = useState("");
   const [showBank, setShowBank] = useState(false);
-  const [showQr, setShowQr] = useState(false);
+  const [showQr, setShowQr] = useState(true);
   const [bank, setBank] = useState<BankDetails>({ accountName: "", accountNumber: "", ifsc: "", branch: "", upi: "" });
   const bankReady = useRef(false);
 
@@ -119,50 +128,56 @@ export default function DocumentEditorPage() {
     setProjectId(d.project ? idOf(d.project) : ""); setIssueDate(toInputDate(d.issueDate)); setDueDate(toInputDate(d.dueDate));
     setBilledTo(d.billedTo); setFrom(d.from); setItems(d.items.map((i) => ({ ...i }))); setTaxPercent(d.taxPercent); setShowQr(!!d.showQr);
     setPricing(d.pricingType ?? (typeof d.project === "object" ? d.project?.pricingType : undefined) ?? "one_time");
-    setAdvance(d.advanceReceived); setThankYou(d.thankYou); setTerms(d.terms);
+    setAdvance(d.advanceReceived); setProjectTotal(d.projectTotal ?? null); setPaidBefore(d.paidBefore ?? 0); setThankYou(d.thankYou); setTerms(d.terms);
   }, [existing.data]);
 
   // prefill a NEW document from the chosen project (client details, price, advance already received)
   useEffect(() => {
     if (editing || !project.data || loadedFor === projectId + (paymentId ?? "") + (part ?? "")) return;
-    const { project: p, payments } = project.data;
+    const { project: p, payments, documents } = project.data;
     const client = p.client;
     setBilledTo({ name: p.businessName || client.name || "", address: client.address ?? "", phone: client.phone ?? "", email: client.email ?? "" });
-    const received = payments.filter((x) => x.status === "received").reduce((s, x) => s + x.amount, 0);
+    const received = payments.filter((x) => x.status === "received" && x.type !== "extra").reduce((s, x) => s + x.amount, 0);
     const pay = payments.find((x) => x._id === paymentId);
-    const lineTitle = p.services?.length ? p.services.join(", ") : p.name; // the services, not the client/business name
-    const label = pay ? { advance: "Advance payment", partial: "Part payment", final: "Final payment", subscription: "Subscription payment", extra: "Services" }[pay.type] : "";
+    const lineTitle = serviceTitle(p.services, p.name); // the services, not the client/business name
+    const label = pay ? {
+      advance: "Advance payment for the project", partial: "Part payment for the project",
+      final: received > 0 ? "Remaining project payment" : "Full payment for the project", subscription: `${(p.subscription?.frequency ?? "monthly").replace(/^./, (c) => c.toUpperCase())} subscription (${periodMonth(pay.periodStart ? pay : { periodStart: issueDate, periodEnd: issueDate })})`, extra: "Payment for services",
+    }[pay.type] : "";
     if (p.pricingType === "one_time") {
       const total = p.oneTime?.totalPrice ?? 0;
       const advanceAmount = p.oneTime?.advanceAmount ?? 0;
-      if (!pay && (part === "advance" || part === "remaining")) {
-        if (part === "advance") {
-          setItems([{ title: lineTitle, description: advanceLabel(advanceAmount, total), qty: 1, rate: advanceAmount }]);
-        } else {
-          const paid = received > 0 ? received : advanceAmount; // what is already paid, or the agreed advance
-          setItems([{ title: lineTitle, description: "Full project price", qty: 1, rate: total }]);
-          setAdvance(paid); // shown as "Advance Received", so Amount due is the balance
-        }
-        if (part === "advance") setAdvance(0);
-      } else if (pay && pay.type !== "final") {
-        // invoice for an advance / part payment bills exactly that payment
+      // an invoice asks only for what is not yet received or already on another unpaid invoice
+      const open = documents.filter((d) => d.kind === "invoice" && d.part !== "extra" && ["sent", "draft"].includes(d.status))
+        .reduce((sum, d) => sum + calcTotals(d).due, 0);
+      const left = Math.max(Math.round((total - received - open) * 100) / 100, 0);
+      setAdvance(0);
+      // an invoice made by hand is for something else: no project total, no earlier payments
+      const extra = kind === "invoice" && !pay && part !== "advance" && part !== "remaining";
+      if (kind === "invoice") { setProjectTotal(extra ? null : total); setPaidBefore(extra ? 0 : received); }
+      if (extra) {
+        setItems([{ title: "", description: "", qty: 1, rate: 0 }]);
+      } else if (!pay && part === "advance") {
+        setItems([{ title: lineTitle, description: "Advance payment for the project", qty: 1, rate: advanceAmount }]);
+      } else if (pay) {
+        // an invoice for a payment request bills exactly that payment
         setItems([{ title: lineTitle, description: label, qty: 1, rate: pay.amount }]);
-        setAdvance(0);
+      } else if (kind === "invoice") {
+        // balance / general invoice: only the remaining amount, never the full project value again
+        setItems([{ title: lineTitle, description: received > 0 || open > 0 ? "Remaining project payment" : "", qty: 1, rate: left }]);
       } else {
-        // final balance (or a general invoice): full price, minus what is already received
-        setItems([{ title: lineTitle, description: pay ? label : p.description.slice(0, 120), qty: 1, rate: p.oneTime?.totalPrice ?? 0 }]);
-        if (kind === "invoice") setAdvance(received);
+        setItems([{ title: lineTitle, description: p.description.slice(0, 120), qty: 1, rate: total }]);
       }
     } else if (kind === "invoice") {
       // everything not billed yet: the approved quotation's services and the periods that are due
-      const lines = subscriptionLines(project.data);
+      const lines = subscriptionLines(project.data, issueDate);
       setItems(lines.length ? lines : [blankItem()]);
       setAdvance(0);
     } else {
       setItems([{ title: lineTitle, description: "", qty: 1, rate: 0 }]);
     }
     setLoadedFor(projectId + (paymentId ?? "") + (part ?? ""));
-  }, [project.data, editing, kind, loadedFor, projectId, paymentId, part]);
+  }, [project.data, editing, kind, loadedFor, projectId, paymentId, part, issueDate]);
 
   const number = existing.data?.number ?? nextNo.data ?? "…";
   // bank details are read-only: from the saved invoice, else from the stored business details; the switch hides the block
@@ -171,17 +186,30 @@ export default function DocumentEditorPage() {
     const b0 = existing.data?.bank;
     const saved = b0 && (b0.accountName || b0.accountNumber || b0.ifsc || b0.branch || b0.upi) ? b0 : undefined; // older invoices have none: use Settings
     const s = settings.data;
-    if (saved) { setShowBank(saved.show); setBank({ accountName: saved.accountName, accountNumber: saved.accountNumber, ifsc: saved.ifsc, branch: saved.branch, upi: saved.upi }); bankReady.current = true; }
+    if (saved) { setShowBank(saved.show); setBank({ accountId: saved.accountId ?? null, accountName: saved.accountName, accountNumber: saved.accountNumber, ifsc: saved.ifsc, branch: saved.branch, upi: saved.upi }); bankReady.current = true; }
     else if (s) {
-      setBank({ accountName: s.bankAccountName || s.businessName, accountNumber: s.bankAccountNumber, ifsc: s.bankIfsc, branch: s.bankBranch, upi: s.bankUpi });
-      setShowBank(!!(s.bankAccountNumber || s.bankUpi || s.bankIfsc));
+      const a = s.bankAccounts?.find((x) => x.isDefault) ?? s.bankAccounts?.[0];
+      if (a) setBank(fromAccount(a, s.businessName));
+      setShowBank(!!a && !!(a.accountNumber || a.upi || a.ifsc));
       bankReady.current = true;
     }
   }, [kind, editing, existing.data, settings.data]);
-  const bankOut = kind === "invoice" && showBank ? bank : undefined;
-  const doc = useMemo(() => ({ kind: kind as DocKind, number, issueDate, dueDate: dueDate || null, billedTo, from, items, taxPercent, advanceReceived: advance, thankYou, terms, bank: bankOut, showQr }), [kind, number, issueDate, dueDate, billedTo, from, items, taxPercent, advance, thankYou, terms, bankOut, showQr]);
+  const bankAccounts = useMemo(() => settings.data?.bankAccounts ?? [], [settings.data]);
+  // older invoices didn't record which account they came from: point the picker at the one with the same details
+  const matchedId = bank.accountId ?? bankAccounts.find((a) => (bank.accountNumber && a.accountNumber === bank.accountNumber) || (bank.upi && a.upi === bank.upi))?._id ?? null;
+  const [addingBank, setAddingBank] = useState<{ index: number; account: BankAccount } | null>(null);
+  const chooseAccount = (id: string) => {
+    if (id === ADD_BANK) { setAddingBank({ index: -1, account: blankBankAccount(bankAccounts.length === 0) }); return; }
+    const a = bankAccounts.find((x) => x._id === id);
+    if (a) setBank(fromAccount(a, settings.data?.businessName ?? ""));
+  };
+  // the QR code needs the UPI ID even when the bank details themselves are hidden
+  const bankOut = useMemo(() => (kind === "invoice" ? { ...bank, show: showBank } : undefined), [kind, bank, showBank]);
+  // older invoices deducted earlier payments from the full price: they keep that field
+  const legacyAdvance = kind === "invoice" && (existing.data?.advanceReceived ?? 0) > 0;
+  const doc = useMemo(() => ({ kind: kind as DocKind, number, issueDate, dueDate: dueDate || null, billedTo, from, items, taxPercent, advanceReceived: advance, projectTotal, paidBefore, thankYou, terms, bank: bankOut, showQr, status: existing.data?.status, part: existing.data?.part ?? (part === "advance" || part === "remaining" ? part : null) }), [kind, number, issueDate, dueDate, billedTo, from, items, taxPercent, advance, projectTotal, paidBefore, thankYou, terms, bankOut, showQr, existing.data, part]);
   const totals = calcTotals(doc);
-  const payload = (): DocumentInput => ({ issueDate, dueDate: dueDate || null, billedTo, from, items, taxPercent, advanceReceived: advance, thankYou, terms, ...(kind === "invoice" ? { bank: { show: showBank }, showQr } : { pricingType: pricing }) });
+  const payload = (): DocumentInput => ({ issueDate, dueDate: dueDate || null, billedTo, from, items, taxPercent, advanceReceived: advance, thankYou, terms, ...(kind === "invoice" ? { bank: { show: showBank, accountId: bank.accountId ?? null }, showQr } : { pricingType: pricing }) });
   // each type has its own default terms in Settings
   const choosePricing = (v: PricingType) => {
     setPricing(v);
@@ -350,14 +378,14 @@ export default function DocumentEditorPage() {
               <datalist id="service-options">{DOCUMENT_SERVICE_OPTIONS.map((o) => <option key={o} value={o} />)}</datalist>
               <Button type="button" variant="outline" className="h-11 w-full rounded-lg border-dashed" onClick={() => setItems((a) => [...a, blankItem()])}><Plus className="h-4 w-4" /> Add another service</Button>
 
-              <div className={kind === "invoice" && !subscriptionProject ? "grid grid-cols-2 gap-4" : ""}>
+              <div className={legacyAdvance ? "grid grid-cols-2 gap-4" : ""}>
                 <Field label="Tax (%)"><Input type="number" min={0} max={100} className={inp} value={taxPercent || ""} placeholder="0" onChange={(e) => setTaxPercent(Number(e.target.value))} /></Field>
-                {kind === "invoice" && !subscriptionProject && (
-                  <Field label="Advance received (₹)" hint="Filled in from confirmed payments."><Input type="number" min={0} className={inp} value={advance || ""} placeholder="0" onChange={(e) => setAdvance(Number(e.target.value))} /></Field>
+                {legacyAdvance && (
+                  <Field label="Previous payments received (₹)"><Input type="number" min={0} className={inp} value={advance || ""} placeholder="0" onChange={(e) => setAdvance(Number(e.target.value))} /></Field>
                 )}
               </div>
               <div className="flex justify-between rounded-lg bg-neutral-100 px-4 py-3 font-medium">
-                <span>{kind === "invoice" ? "Amount due" : "Grand total"}</span>
+                <span>{kind === "invoice" ? (paidBefore > 0 || advance > 0 ? "Balance Due" : "Amount Due") : "Grand total"}</span>
                 <span className="tabular-nums">{formatINR(kind === "invoice" ? totals.due : totals.total)}</span>
               </div>
 
@@ -366,6 +394,19 @@ export default function DocumentEditorPage() {
 
               {kind === "invoice" && (
                 <div className="space-y-3 rounded-lg border border-neutral-200 p-4">
+                  <Field label="Bank account">
+                    <Select value={matchedId ?? ""} onValueChange={chooseAccount}>
+                      <SelectTrigger className={`${inp} w-full`}><SelectValue placeholder="Choose an account" /></SelectTrigger>
+                      <SelectContent>
+                        {bankAccounts.map((a) => <SelectItem key={a._id} value={a._id!}>{a.label || a.accountName || a.upi || a.accountNumber}</SelectItem>)}
+                        <SelectItem value={ADD_BANK} className="text-primary"><Plus className="h-4 w-4 text-primary" /> Add bank account</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                  <BankAccountDialog
+                    accounts={bankAccounts} editing={addingBank} onClose={() => setAddingBank(null)}
+                    onSaved={(list) => { const a = list[list.length - 1]; if (a) setBank(fromAccount(a, settings.data?.businessName ?? "")); }}
+                  />
                   <label className="flex cursor-pointer items-center justify-between gap-3 font-medium">
                     Show bank details
                     <Switch checked={showBank} onCheckedChange={setShowBank} />
@@ -417,7 +458,7 @@ export default function DocumentEditorPage() {
       {/* ── right: live preview ────────────────────────────── */}
       <div className={`${mobilePreview ? "flex" : "hidden"} relative h-full min-h-0 min-w-0 flex-1 flex-col lg:flex print:flex`}>
         <Button type="button" size="sm" variant="secondary" className="absolute right-4 top-16 z-10 lg:hidden" onClick={() => setMobilePreview(false)}>Back to form</Button>
-        <PreviewPanel doc={doc} url="renoble.agency" />
+        <PreviewPanel doc={doc} />
       </div>
     </div>
   );

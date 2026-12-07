@@ -36,30 +36,20 @@ export const dashboard = async (req, res) => {
   ok(res, data, "Dashboard fetched.");
 };
 
-// GET /reports/summary — simple totals (owner only)
+// GET /reports/summary — money received per month for the dashboard chart (owner only)
 export const summary = async (req, res) => {
-  const [totals, byStatus, leads, clients] = await Promise.all([
-    financeTotals(),
-    Project.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
-    Client.countDocuments({ type: "lead" }),
-    Client.countDocuments({ type: "client" }),
-  ]);
-  // money received per month, last 6 months (months with nothing show 0)
+  // last 6 (or ?months=12) months; months with nothing show 0
+  const span = Number(req.query.months) === 12 ? 12 : 6;
   const now = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth() - 5, 1);
+  const start = new Date(now.getFullYear(), now.getMonth() - (span - 1), 1);
   const rows = await Payment.aggregate([
     { $match: { status: "received", receivedDate: { $gte: start } } },
     { $group: { _id: { $dateToString: { format: "%Y-%m", date: "$receivedDate" } }, total: { $sum: "$amount" } } },
   ]);
-  const monthlyReceived = Array.from({ length: 6 }, (_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1);
+  const monthlyReceived = Array.from({ length: span }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - (span - 1) + i, 1);
     const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     return { month, total: rows.find((r) => r._id === month)?.total ?? 0 };
   });
-  const pendingRequests = await Payment.find({ status: "pending" })
-    .populate("project", "name")
-    .populate("client", "name company")
-    .sort({ dueDate: 1 })
-    .limit(20);
-  ok(res, { ...totals, projectsByStatus: byStatus, monthlyReceived, leads, clients, pendingRequests }, "Report fetched.");
+  ok(res, { monthlyReceived }, "Summary fetched.");
 };

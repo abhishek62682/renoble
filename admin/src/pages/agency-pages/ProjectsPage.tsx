@@ -33,14 +33,12 @@ export default function ProjectsPage() {
   const rows = data?.data ?? [];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
-        title="Projects"
-        description="Work progress and payment status are tracked separately."
         actions={
           <>
             <Select value={status} onValueChange={(v) => { setStatus(v as ProjectStatus | "all"); setPage(1); }}>
-              <SelectTrigger className="w-44"><SelectValue>{status === "all" ? "Status" : PROJECT_STATUS_LABEL[status]}</SelectValue></SelectTrigger>
+              <SelectTrigger className="h-10 w-44 rounded-full bg-card px-4 text-[14px] shadow-none"><SelectValue>{status === "all" ? "Status" : PROJECT_STATUS_LABEL[status]}</SelectValue></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All</SelectItem>
                 {Object.entries(PROJECT_STATUS_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
@@ -58,7 +56,7 @@ export default function ProjectsPage() {
       ) : rows.length === 0 ? (
         <EmptyState text="No projects here yet." />
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="overflow-x-auto rounded-2xl border bg-card">
           <Table>
             <TableHeader>
               <TableRow>

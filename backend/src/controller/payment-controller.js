@@ -3,11 +3,11 @@ import Payment from "../model/payment-model.js";
 import Project from "../model/project-model.js";
 import Document from "../model/document-model.js";
 import { afterSubscriptionPayment, receivePayment, syncSubscription } from "../utils/billing.js";
-import { updateInvoices } from "../utils/invoices.js";
+import { inr, updateInvoices } from "../utils/invoices.js";
 import { buildFinance, oid, ok, paginationMeta, parsePaging, round2 } from "../utils/agency.js";
 
 const sumReceived = async (projectId) => {
-  const rows = await Payment.find({ project: projectId, status: "received" }).select("amount");
+  const rows = await Payment.find({ project: projectId, status: "received", type: { $ne: "extra" } }).select("amount"); // extra work is not part of the project price
   return rows.reduce((s, p) => s + p.amount, 0);
 };
 
@@ -41,7 +41,7 @@ export const createPayment = async (req, res) => {
 
   const amount = round2(req.body.amount);
   const remaining = round2(project.oneTime.totalPrice - (await sumReceived(project._id)));
-  if (amount > remaining) throw createHttpError(422, `Amount exceeds the remaining balance (₹${remaining}).`);
+  if (amount > remaining) throw createHttpError(422, `Amount exceeds the remaining balance (${inr(remaining)}).`);
   if (req.body.type === "advance" && (await Payment.exists({ project: project._id, type: "advance", status: { $ne: "cancelled" } })))
     throw createHttpError(409, "An advance payment already exists for this project.");
 
@@ -75,9 +75,9 @@ export const confirmPayment = async (req, res) => {
   if (existing.status === "cancelled") throw createHttpError(409, "This payment was cancelled.");
 
   const project = await Project.findById(existing.project);
-  if (project.pricingType === "one_time") {
+  if (project.pricingType === "one_time" && existing.type !== "extra") {
     const remaining = round2(project.oneTime.totalPrice - (await sumReceived(project._id)));
-    if (existing.amount > remaining) throw createHttpError(422, `Amount exceeds the remaining balance (₹${remaining}).`);
+    if (existing.amount > remaining) throw createHttpError(422, `Amount exceeds the remaining balance (${inr(remaining)}).`);
   }
 
   const payment = await receivePayment(

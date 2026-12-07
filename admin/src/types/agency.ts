@@ -78,6 +78,7 @@ export interface LineItem { _id?: string; title: string; description: string; qt
 export interface Settlement {
   invoiceNumber: string; items: LineItem[]; taxPercent: number;
   total: number; paidBefore: number; received: number; balance: number;
+  projectTotal?: number | null; projectPaidBefore?: number; // one-time projects: where the whole project stood
 }
 export interface DocumentRecord {
   _id: string;
@@ -89,6 +90,7 @@ export interface DocumentRecord {
   payment: string | null;
   sourceQuotation: string | null;
   pricingType?: PricingType | null; // quotations
+  part?: "advance" | "remaining" | "extra" | null; // invoices made as the advance / balance; extra = made by hand for something else
   covers?: string[]; // receipts: payments acknowledged
   settlement?: Settlement | null; // receipts made against an invoice
   issueDate: string;
@@ -97,7 +99,9 @@ export interface DocumentRecord {
   from: Party;
   items: LineItem[];
   taxPercent: number;
-  advanceReceived: number;
+  advanceReceived: number; // older invoices: deducted from the total
+  projectTotal?: number | null; // one-time invoices: project value when raised
+  paidBefore?: number; // one-time invoices: payments received before this invoice
   thankYou: string;
   terms: string;
   bank?: BankDetails & { show: boolean };
@@ -156,18 +160,42 @@ export function calcTotals(d: Pick<DocumentRecord, "items" | "taxPercent" | "adv
   return { subtotal, tax, total, advance, due: Math.max(total - advance, 0) };
 }
 
-/** "Advance payment (20%)": the advance as a share of the agreed price. */
-export const advanceLabel = (advance: number, total: number) =>
-  total > 0 ? `Advance payment (${Math.round((advance / total) * 10_000) / 100}%)` : "Advance payment";
+/** ["Website Development", "App Development"] → "Website & App Development". */
+export function serviceTitle(services: string[] | undefined, fallback = "") {
+  const list = (services ?? []).map((s) => s.trim()).filter(Boolean);
+  if (!list.length) return fallback;
+  if (list.length === 1) return list[0];
+  const words = list.map((s) => s.split(/\s+/));
+  const last = words[0][words[0].length - 1];
+  const shared = words.every((w) => w.length > 1 && w[w.length - 1].toLowerCase() === last.toLowerCase());
+  if (!shared) return list.join(", ");
+  const heads = words.map((w) => w.slice(0, -1).join(" "));
+  return `${heads.slice(0, -1).join(", ")} & ${heads[heads.length - 1]} ${last}`;
+}
 
-export const formatINR = (n: number | null | undefined) =>
-  "₹" + (n ?? 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** ₹4,000 · ₹1,25,000 · ₹4,500.50 — Indian grouping, paise only when there are any. */
+export const formatINR = (n: number | null | undefined) => {
+  const v = Math.round((Number(n) || 0) * 100) / 100;
+  const d = Number.isInteger(v) ? 0 : 2;
+  return (v < 0 ? "-₹" : "₹") + Math.abs(v).toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d });
+};
 
 export const formatDate = (iso?: string | null) => {
   if (!iso) return "—";
   const d = new Date(iso);
   if (isNaN(d.getTime())) return "—";
   return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }) + ", " + d.getFullYear();
+};
+
+const monthOf = (d: Date, long?: boolean) => d.toLocaleDateString("en-GB", { month: long ? "long" : "short", year: "numeric", timeZone: "UTC" });
+/** The month a billing period is for: "December 2026", or "Dec 2026 – Feb 2027" when it spans several. */
+export const periodMonth = (p: Pick<Payment, "periodStart" | "periodEnd">) => {
+  if (!p.periodStart) return "";
+  const s = new Date(p.periodStart), e = new Date(p.periodEnd ?? p.periodStart);
+  // a one-month period (7 Dec – 6 Jan) is for its first month: "December 2026"
+  const after = new Date(e.getTime() + 86_400_000);
+  const months = (after.getUTCFullYear() - s.getUTCFullYear()) * 12 + after.getUTCMonth() - s.getUTCMonth();
+  return months <= 1 ? monthOf(s, true) : `${monthOf(s)} – ${monthOf(new Date(Date.UTC(s.getUTCFullYear(), s.getUTCMonth() + months - 1)))}`; // Dec 7 – Mar 6: Dec – Feb
 };
 
 export const periodLabel = (p: Pick<Payment, "periodStart" | "periodEnd">) =>
@@ -205,10 +233,13 @@ export const SERVICE_OPTIONS = [
 export const DOCUMENT_SERVICE_OPTIONS = [...SERVICE_OPTIONS, "Domain", "Hosting"];
 
 /** Printed at the bottom of invoices. */
-export interface BankDetails { accountName: string; accountNumber: string; ifsc: string; branch: string; upi: string }
+export interface BankDetails { accountId?: string | null; accountName: string; accountNumber: string; ifsc: string; branch: string; upi: string }
+export interface BankAccount { _id?: string; label: string; accountName: string; accountNumber: string; ifsc: string; branch: string; upi: string; isDefault: boolean }
+export const blankBankAccount = (isDefault: boolean): BankAccount => ({ label: "", accountName: "", accountNumber: "", ifsc: "", branch: "", upi: "", isDefault });
 
 export interface BusinessSettings {
   businessName: string; address: string; phone: string; email: string; website: string;
+  bankAccounts: BankAccount[];
   bankAccountName: string; bankAccountNumber: string; bankIfsc: string; bankBranch: string; bankUpi: string;
   taxPercent: number; invoiceDueDays: number; quotationValidDays: number;
   invoiceThankYou: string; invoiceTerms: string; quotationThankYou: string; quotationTerms: string; quotationSubscriptionTerms: string;
@@ -218,18 +249,22 @@ export interface BusinessSettings {
  * The lines a new subscription invoice starts with: the approved quotation's services on the first one,
  * then the subscription amount for the period that is waiting. All of them can be edited.
  */
-export function subscriptionLines({ project: p, payments, documents }: { project: Project; payments: Payment[]; documents: DocumentRecord[] }): LineItem[] {
+export function subscriptionLines({ project: p, payments, documents }: { project: Project; payments: Payment[]; documents: DocumentRecord[] }, today = new Date().toISOString()): LineItem[] {
   const invoices = documents.filter((d) => d.kind === "invoice");
   const quoted = documents.filter((d) => d.kind === "quotation" && d.status === "approved").flatMap((d) => d.items);
-  if (!invoices.length && quoted.length) return quoted.map(({ title, description, qty, rate }) => ({ title, description, qty, rate }));
+  // the line says only which month it is for; before billing starts that is the invoice's own month
+  const freq = p.subscription?.frequency ?? "monthly";
+  const line = (month: string) => `${freq[0].toUpperCase()}${freq.slice(1)} subscription (${month})`;
+  const thisMonth = line(periodMonth({ periodStart: today, periodEnd: today }));
+  if (!invoices.length && quoted.length) return quoted.map(({ title, qty, rate }) => ({ title, description: thisMonth, qty, rate }));
   const next = payments
     .filter((x) => x.type === "subscription" && x.status === "pending" && !isInvoiced(x, payments, invoices))
     .sort((a, b) => (a.periodStart ?? "").localeCompare(b.periodStart ?? ""))[0];
   if (!next && (invoices.length || p.subscription?.startDate)) return [];
   // the client sees what they pay for: the service as the line, the subscription and its dates under it
-  const plan = `Subscription · ${p.subscription?.frequency ?? "monthly"}`;
+  const plan = next?.periodStart ? line(periodMonth(next)) : thisMonth;
   const title = p.services?.length ? p.services.join(", ") : p.name;
-  return [{ title, description: [plan, next && periodLabel(next)].filter(Boolean).join("\n"), qty: 1, rate: next?.amount ?? p.subscription?.amount ?? 0 }];
+  return [{ title, description: plan, qty: 1, rate: next?.amount ?? p.subscription?.amount ?? 0 }];
 }
 
 /** The invoice collecting a payment (older invoices point at one payment of the period). */

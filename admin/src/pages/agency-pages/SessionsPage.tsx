@@ -42,17 +42,15 @@ export default function SessionsPage() {
   const others = rows.filter((s) => !s.current).length;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
-        title="Sessions"
-        description="Devices signed in to this admin panel."
         actions={others > 0 && <Button variant="outline" className="text-red-600 hover:text-red-700" onClick={() => setEnding("others")}><LogOut className="h-4 w-4" /> Log out all other devices</Button>}
       />
 
       {sessions.isLoading ? <Skeleton className="h-40 w-full" /> : sessions.isError ? (
         <EmptyState text="Sessions could not be loaded." action={<Button size="sm" onClick={() => sessions.refetch()}>Retry</Button>} />
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="overflow-x-auto rounded-2xl border bg-card">
           <Table>
             <TableHeader><TableRow><TableHead>Person</TableHead><TableHead>Device</TableHead><TableHead>IP address</TableHead><TableHead>Signed in</TableHead><TableHead>Last active</TableHead><TableHead className="text-right">Action</TableHead></TableRow></TableHeader>
             <TableBody>

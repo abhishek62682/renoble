@@ -17,13 +17,14 @@ const BOTH = authorizeRole("OWNER", "DESIGNER"); // owner + designer
 
 router.use(authenticate);
 
-// Dashboard (designer gets work counts only) & reports
+// Dashboard (designer gets work counts only) and its monthly chart
 router.get("/reports/dashboard", BOTH, reports.dashboard);
 router.get("/reports/summary", OWNER, reports.summary);
 
 // Business settings (owner)
 router.get("/settings", OWNER, settings.getSettings);
 router.put("/settings", OWNER, validate(v.settingsSchema), settings.saveSettings);
+router.put("/settings/bank-accounts", OWNER, validate(v.bankAccountsSchema), settings.saveBankAccounts);
 
 // Clients & leads (owner)
 router.get("/clients", OWNER, clients.listClients);

@@ -23,7 +23,7 @@ const documentSchema = new Schema(
     project: { type: Schema.Types.ObjectId, ref: "Project", default: null, index: true }, // a quotation can exist before any project: it is created once the client says yes
     client: { type: Schema.Types.ObjectId, ref: "Client", required: true },
     payment: { type: Schema.Types.ObjectId, ref: "Payment", default: null },
-    part: { type: String, enum: ["advance", "remaining", null], default: null }, // invoice made from the projects list: 50% advance or balance
+    part: { type: String, enum: ["advance", "remaining", "extra", null], default: null }, // advance / balance invoice from the projects list; extra = made by hand for something else
     pricingType: { type: String, enum: ["one_time", "subscription", null], default: null }, // quotations: what is being offered
     covers: { type: [{ type: Schema.Types.ObjectId, ref: "Payment" }], default: [] }, // receipts: every payment it acknowledges
     sourceQuotation: { type: Schema.Types.ObjectId, ref: "Document", default: null },
@@ -34,10 +34,14 @@ const documentSchema = new Schema(
     from: partySchema,
     items: { type: [itemSchema], default: [] },
     taxPercent: { type: Number, min: 0, max: 100, default: 0 },
-    advanceReceived: { type: Number, min: 0, default: 0 },
+    advanceReceived: { type: Number, min: 0, default: 0 }, // older invoices: deducted from the total
+    // One-time invoices: the project as it stood when the invoice was raised (printed above the invoice amount)
+    projectTotal: { type: Number, min: 0, default: null },
+    paidBefore: { type: Number, min: 0, default: 0 }, // payments received before this invoice
     // Invoices: bank details printed at the bottom; editable per invoice, `show` switches the block on/off
     bank: {
       show: { type: Boolean, default: false },
+      accountId: { type: Schema.Types.ObjectId, default: null }, // which saved bank account this was printed from
       accountName: { type: String, default: "" },
       accountNumber: { type: String, default: "" },
       ifsc: { type: String, default: "" },

@@ -7,7 +7,7 @@ import createHttpError from "http-errors";
 import Document from "../model/document-model.js";
 import Payment from "../model/payment-model.js";
 import { receivePayment, today } from "./billing.js";
-import { invoiceDue, recordsOf, updateInvoices } from "./invoices.js";
+import { inr, invoiceDue, recordsOf, updateInvoices } from "./invoices.js";
 
 const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 const receivedOn = async (invoice) => (await recordsOf(invoice)).filter((p) => p.status === "received");
@@ -57,7 +57,7 @@ export const requireFirstPeriod = async (project, invoice, invoiceId = null) => 
   });
   const share = periodShare(invoice, project);
   if (!taken && invoiceDue(invoice) < share)
-    throw createHttpError(422, `The first invoice must include the first subscription payment: make the total at least ₹${share}.`);
+    throw createHttpError(422, `The first invoice must include the first subscription payment: make the total at least ${inr(share)}.`);
 };
 
 /** Links a saved invoice to what it collects. */
@@ -117,7 +117,7 @@ export const receiveOnInvoice = async (invoice, project, fields, amount) => {
 
   const total = round2(pending.reduce((s, p) => s + p.amount, 0));
   let left = amount === undefined ? total : round2(amount);
-  if (left > total) throw createHttpError(422, `Only ₹${total} is pending on this invoice.`);
+  if (left > total) throw createHttpError(422, `Only ${inr(total)} is pending on this invoice.`);
 
   const paid = [];
   for (const p of pending) {

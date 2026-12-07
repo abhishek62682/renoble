@@ -44,15 +44,13 @@ export default function TeamPage() {
   });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
-        title="Team"
-        description="People you can assign tasks to."
         actions={<Button onClick={() => setOpen(true)}><CirclePlus className="h-4 w-4" /> Add member</Button>}
       />
 
       {team.isLoading ? <Skeleton className="h-40 w-full" /> : (
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="overflow-x-auto rounded-2xl border bg-card">
           <Table>
             <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead>Role</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
             <TableBody>

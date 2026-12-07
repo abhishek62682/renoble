@@ -1,63 +1,65 @@
 import * as React from "react"
-
+import { Link, useNavigate } from "react-router-dom"
+import { ArrowLeft, LogOut } from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
-import { NavUser } from "@/components/nav-user"
+import { sections } from "@/config/nav"
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarHeader,
   SidebarMenu,
+  SidebarMenuButton,
   SidebarMenuItem,
+  SidebarHeader,
+  SidebarSeparator,
+  useSidebar,
 } from "@/components/ui/sidebar"
-import { BarChart3, CheckSquare, FileText, FolderKanban, LayoutDashboard, Target, Users, ReceiptText, UsersRound, Wallet, FileSignature, MonitorSmartphone } from "lucide-react"
-
 import { LogoMark } from "@/components/LogoMark";
-import { ROLE_GROUPS } from "@/config/roles";
-
-const data = {
-  navMain: [
-    { title: "Dashboard",       url: "/dashboard/home",       icon: LayoutDashboard, roles: ROLE_GROUPS.ALL },
-    { title: "Leads",           url: "/dashboard/leads",      icon: Target,          roles: ROLE_GROUPS.OWNER },
-    { title: "Clients",         url: "/dashboard/clients",    icon: UsersRound,      roles: ROLE_GROUPS.OWNER },
-    { title: "Team",            url: "/dashboard/team",       icon: Users,           roles: ROLE_GROUPS.OWNER },
-    { title: "Projects",        url: "/dashboard/projects",   icon: FolderKanban,    roles: ROLE_GROUPS.ALL },
-    { title: "Tasks",           url: "/dashboard/tasks",      icon: CheckSquare,     roles: ROLE_GROUPS.ALL },
-    { title: "Payments",        url: "/dashboard/payments",   icon: Wallet,          roles: ROLE_GROUPS.OWNER },
-    { title: "Quotations",      url: "/dashboard/quotations", icon: FileSignature,   roles: ROLE_GROUPS.OWNER },
-    { title: "Invoices",        url: "/dashboard/invoices",   icon: FileText,        roles: ROLE_GROUPS.OWNER },
-    { title: "Receipts",        url: "/dashboard/receipts",   icon: ReceiptText,     roles: ROLE_GROUPS.OWNER },
-    { title: "Reports",         url: "/dashboard/reports",    icon: BarChart3,       roles: ROLE_GROUPS.OWNER },
-    { title: "Sessions",        url: "/dashboard/sessions",   icon: MonitorSmartphone, roles: ROLE_GROUPS.OWNER },
-  ],
-};
+import { logoutUser } from "@/config/api/auth.api";
+import { endSession } from "@/config/session";
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const { toggleSidebar } = useSidebar();
+  const navigate = useNavigate();
+  const signOut = async () => {
+    // end the session on the server too; sign out here even if it can't be reached
+    await logoutUser().catch(() => {});
+    endSession();
+    navigate("/auth/login");
+  };
+  const [main, ...rest] = sections;
+  const admin = rest.at(-1)!;
+  const middle = rest.slice(0, -1);
+
   return (
     <Sidebar collapsible="offcanvas" {...props}>
-      <SidebarHeader>
+      <SidebarHeader className="flex-row items-center justify-between px-5 pt-7 pb-9">
+        <Link to="/dashboard/home" className="flex items-center gap-2.5">
+          <LogoMark size={30} />
+          <span className="text-[20px] font-semibold tracking-tight">Renoble</span>
+        </Link>
+        <button type="button" onClick={toggleSidebar} aria-label="Hide sidebar" className="flex h-6 w-6 items-center justify-center rounded-full border border-foreground/40 text-foreground/70 hover:bg-sidebar-accent">
+          <ArrowLeft className="h-3 w-3" strokeWidth={2} />
+        </button>
+      </SidebarHeader>
+      <SidebarContent className="gap-0">
+        <NavMain sections={[main]} />
+        <SidebarSeparator className="mx-5 my-4" />
+        <NavMain sections={middle} />
+        <div className="pt-3 pb-3">
+          <NavMain sections={[admin]} />
+        </div>
+      </SidebarContent>
+      <SidebarFooter className="px-3 pb-4">
         <SidebarMenu>
           <SidebarMenuItem>
-           
-             
-              <a  href="/dashboard/home">
-              <LogoMark size={40} />
-
-               
-               
-              </a>
-           
+            <SidebarMenuButton onClick={signOut} tooltip="Sign out" className="h-10 rounded-xl px-3 text-[15px] text-foreground/80 hover:bg-sidebar-accent/70">
+              <LogOut className="h-[18px]! w-[18px]!" strokeWidth={1.75} />
+              <span>Sign out</span>
+            </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
-      </SidebarHeader>
-      <SidebarContent>
-        <NavMain items={data.navMain} />
-        {/* <NavDocuments items={data.documents} />
-        <NavSecondary items={data.navSecondary} className="mt-auto" /> */}
-      </SidebarContent>
-      <SidebarFooter>
-        <NavUser  />
       </SidebarFooter>
     </Sidebar>
   )

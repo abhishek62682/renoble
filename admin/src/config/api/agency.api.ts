@@ -1,6 +1,6 @@
 import httpClient from "@/config/http/httpClient";
 import type {
-  BusinessSettings, Client, ClientType, DeviceSession, DocKind, DocumentRecord, LineItem, Pagination, Party, Payment, PaymentMethod,
+  BankAccount, BusinessSettings, Client, ClientType, DeviceSession, DocKind, DocumentRecord, LineItem, Pagination, Party, Payment, PaymentMethod,
   PricingType, PaymentType, Project, ProjectStatus, Task, TeamMember,
 } from "@/types/agency";
 
@@ -57,7 +57,7 @@ export const removePayment = (id: string) => send("delete", `/payments/${id}`);
 // ── documents ──────────────────────────────────────────────────────────────
 export interface DocumentInput {
   issueDate: string; dueDate: string | null; billedTo: Party; from: Party; items: LineItem[];
-  taxPercent: number; advanceReceived: number; thankYou: string; terms: string; bank?: { show: boolean }; showQr?: boolean; part?: "advance" | "remaining" | null;
+  taxPercent: number; advanceReceived: number; thankYou: string; terms: string; bank?: { show: boolean; accountId?: string | null }; showQr?: boolean; part?: "advance" | "remaining" | "extra" | null;
   pricingType?: PricingType;
 }
 export const listDocuments = (p: { kind?: DocKind; project?: string; page?: number; limit?: number }) => get<DocumentRecord[]>("/documents", p);
@@ -90,7 +90,7 @@ export const listSessions = async () => (await get<DeviceSession[]>("/sessions")
 export const endDeviceSession = (id: string) => send("delete", `/sessions/${id}`);
 export const endOtherSessions = () => send("delete", "/sessions");
 
-// ── reports ────────────────────────────────────────────────────────────────
+// ── dashboard ────────────────────────────────────────────────────────────────
 export interface DashboardData {
   active: number; awaitingApproval: number; awaitingPayment: number; completed: number; pendingTasks: number;
   followUps?: Client[]; followUpsDue?: number;
@@ -98,12 +98,10 @@ export interface DashboardData {
   recentPayments?: Payment[];
 }
 export const getDashboard = async () => (await get<DashboardData>("/reports/dashboard")).data;
-export interface SummaryData {
-  projectValue: number; recurringPerMonth: number; receivedAmount: number; pendingAmount: number;
-  projectsByStatus: { _id: ProjectStatus; count: number }[]; monthlyReceived: { month: string; total: number }[]; leads: number; clients: number; pendingRequests: Payment[];
-}
-export const getSummary = async () => (await get<SummaryData>("/reports/summary")).data;
+export interface SummaryData { monthlyReceived: { month: string; total: number }[] }
+export const getSummary = async (months?: 6 | 12) => (await get<SummaryData>("/reports/summary", months ? { months } : undefined)).data;
 
 // ── settings ───────────────────────────────────────────────────────────────
 export const getSettings = async () => (await get<BusinessSettings>("/settings")).data;
 export const saveSettings = async (b: BusinessSettings) => (await send<BusinessSettings>("put", "/settings", b)).data;
+export const saveBankAccounts = async (accounts: BankAccount[]) => (await send<BusinessSettings>("put", "/settings/bank-accounts", { accounts })).data;

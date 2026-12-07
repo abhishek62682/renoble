@@ -53,16 +53,14 @@ export default function DocumentsPage() {
   const label = KIND_LABEL[kind];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
-        title={`${label}s`}
-        description={kind === "receipt" ? "Receipts are issued from a confirmed payment on the project page." : kind === "invoice" ? "Invoices and payment requests." : "Quotations you have sent to clients."}
         actions={kind !== "receipt" && <Button onClick={() => navigate(`${KIND_PATH[kind]}/create`)}><CirclePlus className="h-4 w-4" /> New {label.toLowerCase()}</Button>}
       />
       {isLoading ? <div className="space-y-2">{[...Array(5)].map((_, i) => <Skeleton key={i} className="h-12" />)}</div>
         : rows.length === 0 ? <EmptyState text={`No ${label.toLowerCase()}s yet.`} />
         : (
-          <div className="overflow-x-auto rounded-lg border">
+          <div className="overflow-x-auto rounded-2xl border bg-card">
             <Table>
               <TableHeader><TableRow><TableHead>Number</TableHead><TableHead>Client / project</TableHead><TableHead className="hidden sm:table-cell">Issued</TableHead><TableHead className="text-right">Amount</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
               <TableBody>

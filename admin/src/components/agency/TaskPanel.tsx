@@ -41,7 +41,7 @@ export function TaskPanel({ tasks, projectId, projects }: { tasks: Task[]; proje
   const today = new Date(new Date().setHours(0, 0, 0, 0));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <form
         className={cn("grid gap-2 rounded-lg border p-3 sm:grid-cols-2", projectId ? "lg:grid-cols-[1fr_11rem_10rem_auto]" : "lg:grid-cols-[1fr_14rem_11rem_10rem_auto]")}
         onSubmit={(e) => { e.preventDefault(); if (canAdd) add.mutate(); }}
@@ -68,7 +68,7 @@ export function TaskPanel({ tasks, projectId, projects }: { tasks: Task[]; proje
       {tasks.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">No tasks yet.</p>
       ) : (
-        <ul className="divide-y rounded-lg border">
+        <ul className="divide-y rounded-2xl border bg-card">
           {tasks.map((t) => {
             const late = t.status === "pending" && t.dueDate && new Date(t.dueDate) < today;
             return (
