@@ -7,9 +7,12 @@ const QUIET = 1.5; // empty border, in modules
 /**
  * UPI payment QR code for one bank account, drawn in the Renoble style:
  * round dots, rounded corner squares and the Renoble mark on a dark disc in the middle.
+ * With `amount` the amount is filled in when the client scans; `note` shows as the payment remark.
  */
-export function UpiQr({ upi, name, size = 92 }: { upi: string; name?: string; size?: number }) {
-  const value = `upi://pay?pa=${encodeURIComponent(upi)}${name ? `&pn=${encodeURIComponent(name)}` : ""}&cu=INR`;
+export function UpiQr({ upi, name, amount, note, size = 92 }: { upi: string; name?: string; amount?: number; note?: string; size?: number }) {
+  const amt = Number(amount) > 0 ? `&am=${Number(amount).toFixed(2)}` : "";
+  const tn = note ? `&tn=${encodeURIComponent(note)}` : "";
+  const value = `upi://pay?pa=${encodeURIComponent(upi)}${name ? `&pn=${encodeURIComponent(name)}` : ""}${amt}&cu=INR${tn}`;
 
   const svg = useMemo(() => {
     // high error correction, so the logo in the middle doesn't stop it scanning

@@ -302,7 +302,7 @@ export function DocumentSheet({ doc }: { doc: Sheet }) {
         {/* sits beside the text, so it takes no extra height */}
         {showQr && (
           <div style={{ width: 92, textAlign: "center", color: C.gray }}>
-            <UpiQr upi={b!.upi} name={b!.accountName} size={92} />
+            <UpiQr upi={b!.upi} name={b!.accountName} amount={t.due} note={doc.number} size={92} />
             Scan to pay (UPI)
           </div>
         )}
