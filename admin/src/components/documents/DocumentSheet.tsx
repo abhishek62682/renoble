@@ -18,10 +18,10 @@ type Sheet = Pick<DocumentRecord, "items" | "taxPercent" | "advanceReceived" | "
 };
 
 const C = {
-  dark: "#1a1c21",
-  gray: "#5e6470",
+  dark: "#18181B",
+  gray: "#52525B", // all secondary text: headings, address, phone, email, notes
   rule: "#f0f1f4",
-  rule2: "#e4e6ea",
+  rule2: "#E5E5E5", // borders
   purple: "#7241fa",
   purpleLine: "#7c4cff",
   icon: "#8b919e",
@@ -85,14 +85,15 @@ export function DocumentSheet({ doc }: { doc: Sheet }) {
 
   const cap: React.CSSProperties = { fontSize: 9.5, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase" };
   const label: React.CSSProperties = { ...cap, color: C.gray, marginBottom: 4 };
+  // used for BOTH "Billed to" and "From": same order, spacing and colours
+  // name → address 4px, address → phone 4px, phone → email: no extra gap
+  const partyText: React.CSSProperties = { color: C.gray }; // font size stays as it was (inherits 11.5px)
   const party = (p: Sheet["billedTo"]) => (
     <div style={{ overflowWrap: "anywhere", wordBreak: "break-word" }}>
-      <div style={{ fontWeight: 700 }}>{p.name || "—"}</div>
-      <div style={{ color: C.gray }}>
-        {p.address && <div style={{ whiteSpace: "pre-line" }}>{p.address}</div>}
-        {p.phone && <div>{p.phone}</div>}
-        {p.email && <div>{p.email}</div>}
-      </div>
+      <div style={{ color: C.dark, fontWeight: 600 }}>{p.name || "—"}</div>
+      {p.address && <div style={{ ...partyText, marginTop: 4, whiteSpace: "pre-line" }}>{p.address}</div>}
+      {p.phone && <div style={{ ...partyText, marginTop: 4 }}>{p.phone}</div>}
+      {p.email && <div style={partyText}>{p.email}</div>}
     </div>
   );
   const row = (name: string, value: string, opts: { last?: boolean; strong?: boolean } = {}) => (
@@ -135,7 +136,7 @@ export function DocumentSheet({ doc }: { doc: Sheet }) {
     <div
       id="print-doc"
       style={{
-        position: "relative", width: SHEET_W, height: SHEET_H, background: "#fff", color: C.dark, overflow: "hidden",
+        position: "relative", width: SHEET_W, height: SHEET_H, background: "#FFFFFF", color: C.dark, overflow: "hidden",
         fontFamily: "\"Helvetica Neue\", Helvetica, Arial, sans-serif", fontSize: 11.5, lineHeight: "17px",
       }}
     >
@@ -177,8 +178,8 @@ export function DocumentSheet({ doc }: { doc: Sheet }) {
       </div>
 
       <div style={{ position: "absolute", left: 40, top: 150, width: 515 }}>
-      {/* dates / billed to / from */}
-      <div style={{ width: 515, minHeight: 100, marginBottom: 26, boxSizing: "border-box", border: `1px solid ${C.rule2}`, borderRadius: 6, display: "grid", gridTemplateColumns: "150px 190px 175px" }}>
+      {/* dates / billed to / from: three columns, equal 14px padding */}
+      <div style={{ width: 515, minHeight: 100, marginBottom: 26, boxSizing: "border-box", border: `1px solid ${C.rule2}`, borderRadius: 6, background: "#FFFFFF", display: "grid", gridTemplateColumns: "150px 190px 175px" }}>
         <div style={{ padding: 14 }}>
           <div style={label}>{isReceipt ? "Payment date" : "Issue date"}</div>
           <div style={{ fontWeight: 700 }}>{sheetDate(isReceipt ? doc.paymentInfo?.receivedDate || doc.issueDate : doc.issueDate)}</div>
@@ -308,8 +309,8 @@ export function DocumentSheet({ doc }: { doc: Sheet }) {
         </div>
       )}
 
-      {/* footer */}
-      <div style={{ position: "absolute", left: 40, top: 781, width: 515, borderTop: `1px solid ${C.rule}` }} />
+      {/* footer: website on the left, phone + email on the right */}
+      <div style={{ position: "absolute", left: 40, top: 781, width: 515, borderTop: `1px solid ${C.rule2}` }} />
       <div style={{ position: "absolute", left: 40, top: 794, width: 515, display: "flex", justifyContent: "space-between", color: C.gray }}>
         <span>{doc.from.website || "renoble.agency"}</span>
         <span style={{ display: "flex", alignItems: "center", gap: 16 }}>
@@ -322,10 +323,17 @@ export function DocumentSheet({ doc }: { doc: Sheet }) {
   );
 }
 
-/** Opens the print dialog (choose "Save as PDF"); the file is named after the document number. */
-export function printDocument(number: string) {
+/** PDF file name, e.g. "Invoice-0012-Naqsha-Studio" (type + number + client). */
+export function pdfName(kind: DocKind, number: string, client?: string) {
+  const no = (number || "").split("-").filter(Boolean).pop() ?? "";
+  const who = (client || "").trim().replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 25).replace(/-+$/g, "");
+  return [KIND_LABEL[kind], no, who].filter(Boolean).join("-");
+}
+
+/** Opens the print dialog (choose "Save as PDF"); the browser uses the page title as the file name. */
+export function printDocument(name: string) {
   const prev = document.title;
-  document.title = number;
+  document.title = name;
   const restore = () => { document.title = prev; window.removeEventListener("afterprint", restore); };
   window.addEventListener("afterprint", restore);
   window.print();

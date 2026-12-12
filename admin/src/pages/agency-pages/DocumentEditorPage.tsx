@@ -15,7 +15,7 @@ import {
 import { Field, errMsg } from "@/components/agency/common";
 import { BankAccountDialog } from "@/components/agency/BankAccounts";
 import { PreviewPanel } from "@/components/documents/PreviewPanel";
-import { printDocument } from "@/components/documents/DocumentSheet";
+import { printDocument, pdfName } from "@/components/documents/DocumentSheet";
 import { calcTotals, formatINR, blankBankAccount, type BankAccount, type BankDetails, idOf, KIND_LABEL, KIND_PATH, DOCUMENT_SERVICE_OPTIONS, PRICING_LABEL, periodMonth, serviceTitle, subscriptionLines, toInputDate, type PricingType, type DocKind, type LineItem, type Party } from "@/types/agency";
 import type { ApiAxiosError } from "@/types/error";
 
@@ -91,7 +91,7 @@ export default function DocumentEditorPage() {
 
   // "Download PDF" from the list opens this page with ?print=1 and goes straight to the print dialog
   useEffect(() => {
-    if (editing && existing.data && sp.get("print")) { const t = setTimeout(() => printDocument(existing.data!.number), 700); return () => clearTimeout(t); }
+    if (editing && existing.data && sp.get("print")) { const t = setTimeout(() => printDocument(pdfName(kind, existing.data!.number, existing.data!.billedTo.name)), 700); return () => clearTimeout(t); }
   }, [editing, existing.data, sp]);
 
   // the number this document will get when saved (shown straight away, assigned by the server on save)
@@ -446,7 +446,7 @@ export default function DocumentEditorPage() {
         <footer className="flex shrink-0 items-center justify-end gap-3 border-t px-5 py-4 sm:px-8">
           {step === 1 && <Button type="button" variant="ghost" className="mr-auto h-12 rounded-full px-6" onClick={() => setStep(0)}>Back</Button>}
           {editing && step === 1 && (
-            <Button type="button" variant="outline" className="h-12 rounded-full px-6" onClick={() => printDocument(existing.data?.number ?? "document")}><Download className="h-4 w-4" /> PDF</Button>
+            <Button type="button" variant="outline" className="h-12 rounded-full px-6" onClick={() => printDocument(pdfName(kind, existing.data?.number ?? "", existing.data?.billedTo.name))}><Download className="h-4 w-4" /> PDF</Button>
           )}
           <Button type="button" onClick={next} disabled={save.isPending} className="h-12 rounded-full bg-black px-8 text-base font-medium text-white hover:bg-black/85">
             {save.isPending && <LoaderCircle className="h-4 w-4 animate-spin" />}
